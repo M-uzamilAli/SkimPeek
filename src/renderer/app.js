@@ -1113,9 +1113,10 @@ function buildPrRow(pr) {
   title.className = 'gh-row-title';
   title.textContent = shortTitle(pr.title);
 
+  // Line 2: what's going on (review state first, so a narrow window never cuts it) + your status.
   const meta = document.createElement('div');
   meta.className = 'gh-row-meta';
-  const facts = [`${shortRepo(pr.repo)} #${pr.number}`];
+  const facts = [];
   if (st.reason) facts.push(st.reason);
   if (pr.draft) facts.push('draft');
   const text = document.createElement('span');
@@ -1123,7 +1124,24 @@ function buildPrRow(pr) {
   text.textContent = facts.join(' · ');
   meta.append(text, statusBadge(pr.url));
 
-  main.append(title, meta);
+  // Line 3: where it lives and where it merges: "app-api #42 · feat/x → main".
+  const where = document.createElement('div');
+  where.className = 'gh-row-branch';
+  const place = document.createElement('span');
+  place.className = 'gh-row-place';
+  place.textContent = `${shortRepo(pr.repo)} #${pr.number}`;
+  where.append(place);
+  if (pr.head) {
+    const head = document.createElement('span');
+    head.className = 'gh-row-refs';
+    head.textContent = pr.head;
+    const base = document.createElement('span');
+    base.className = 'gh-row-base';
+    base.textContent = `→ ${pr.base}`;
+    where.append(head, base);
+  }
+
+  main.append(title, meta, where);
   row.append(dot, main);
   return row;
 }

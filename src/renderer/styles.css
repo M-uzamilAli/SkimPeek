@@ -773,7 +773,23 @@ label.set-row { cursor: pointer; }
   display: flex; align-items: center; gap: 6px; min-width: 0;
   margin-top: 3px; font-size: 11px; color: var(--text-soft);
 }
-.gh-row-facts { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gh-row-facts { min-width: 0; }
+.gh-row-meta { flex-wrap: wrap; row-gap: 2px; }
+.gh-row-meta .gh-row-facts:empty { display: none; }
+/* Repo, number and branch -> target. The branch gives way (ellipsis) before the PR number does. */
+.gh-row-branch {
+  display: flex; align-items: baseline; gap: 6px; min-width: 0;
+  margin-top: 2px; font-size: 11px; color: var(--text-soft);
+}
+.gh-row-place { flex: 0 0 auto; white-space: nowrap; }
+.gh-row-refs {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
+}
+.gh-row-base {
+  flex: 0 0 auto; white-space: nowrap; margin-left: -2px;
+  font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
+}
 .gh-row-meta .status-badge { flex: 0 0 auto; padding: 0 6px; }
 .gh-row-meta .status-badge.st-empty { visibility: hidden; }
 .gh-row:hover .status-badge.st-empty { visibility: visible; }
