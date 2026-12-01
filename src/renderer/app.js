@@ -1037,7 +1037,7 @@ const PR_GROUPS = [
   { key: 'needs', title: 'Needs you' },
   { key: 'ready', title: 'Ready to merge' },
   { key: 'waiting', title: 'Waiting on others' },
-  { key: 'idle', title: 'Nothing pending' }
+  { key: 'idle', title: 'No action needed' }
 ];
 
 // Decide which group a PR belongs to and the one short reason shown for it.
