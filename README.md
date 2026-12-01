@@ -1,225 +1,138 @@
 # Sticky Todo
 
-**A glance surface for the day — not another task manager.**
+**A glance at your day, not another task manager.**
 
-A small, always-visible sticky note that keeps what you're working on *and* pulls in
-your assigned **ClickUp** tasks and **GitHub** PRs & comments, so the answer to
-"what do I need to do / what's waiting on me" is one glance away — never a context switch.
+A small sticky note that sits on your desktop and answers one question: *what do I
+need to do, and what's waiting on me?* Your own tasks, your **ClickUp** assignments,
+your **Google Classroom** work and your **GitHub** pull requests, in one little window.
 
----
+<p align="center">
+  <img src="docs/screenshots/today.png" width="300" alt="Today's tasks grouped into Overdue and Today, each with its time and status">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/today-light.png" width="300" alt="The same list in the yellow sticky-note theme">
+</p>
 
-## Download
-
-Grab the latest Windows installer from the
-**[Releases page](https://github.com/M-uzamilAli/Sticky-Todo-Desktop-App/releases/latest)**
-(`Sticky Todo Setup 1.1.0.exe`). Run it, and the app lives in your system tray.
-
----
-
-## Why this exists
-
-Every morning I'd sit down, scribble on a desktop sticky note what I needed to chase,
-and within a day it was an unreadable pile — no order, no deadlines, nothing I could
-actually act on. Worse, the things that *actually* drove my day lived elsewhere: my
-**internship tasks in ClickUp** and my **pull requests and review comments on GitHub**.
-Checking them meant opening tabs, logging in, and losing focus.
-
-I looked for a fix and found plenty of full-blown task managers — heavy, multi-pane,
-built for planning sprints. That's the opposite of what I needed. I didn't want to
-*manage* tasks; I wanted to **glance** and know what's next.
-
-So Sticky Todo is deliberately small. It stays pinned on screen (or in the tray),
-holds my own quick notes with real deadlines, and surfaces my ClickUp assignments and
-GitHub activity in the same little window. One look, and I know what's overdue, what's
-due today, which PRs are green, and whether anyone's waiting on me.
-
-## What makes it different
-
-- **Glance-first, not CRUD-first.** Urgency, grouping, and a one-line status strip do
-  the thinking; you just look.
-- **Your real work, pulled in.** ClickUp tasks assigned to you and your GitHub PRs/
-  comments live next to your personal notes — no tab-hopping.
-- **Lives where you work.** Frameless, always-on-top, tray-only, global hotkey — it's a
-  widget, not an app you "open."
-- **Deliberately minimal.** No projects, no boards, no backlog grooming. Just today.
+<p align="center">
+  <a href="https://github.com/M-uzamilAli/Sticky-Todo-Desktop-App/releases/latest"><b>⬇ Download for Windows</b></a>
+  &nbsp;·&nbsp; free &nbsp;·&nbsp; lives in your system tray
+</p>
 
 ---
 
-## Features
+## Why it exists
 
-### The widget
-- Frameless sticky-note window with sharp corners, drag bar
-- Light / Dark / **System** themes — all colours in CSS variables
-- **Always on top** toggle (📌)
-- **Lock** (🔓) — freeze position & size so you can't nudge it
-- **Compact view** — strips the chrome to a dense summary of open tasks at a small fixed size
-- **Minimize** (—) and **hide-to-tray** (✕)
-- **Tray only** mode (default **on**) — no taskbar entry; the app lives in the system tray
-- Global hotkey **Ctrl+Alt+T** to show/hide
-- **Snap to screen corners** when dragged near one
-- Fixed aspect ratio with sensible min/max so the layout never breaks
-- Optional **start at login** (default **on**)
-- Remembers window position & size between launches
-- Draws on the CPU instead of the GPU: about **130 MB** of RAM instead of ~240 MB
+Every morning I'd scribble what I needed to chase on a desktop sticky note, and within
+a day it was an unreadable pile: no order, no deadlines. Worse, the things that really
+drove my day lived elsewhere, in **ClickUp** and in **pull requests and review comments
+on GitHub**. Checking them meant opening tabs and losing focus.
 
-### Tasks
-- Full CRUD with a mandatory **deadline** (date required, time optional)
-- Quick-add bar with **Today / Tomorrow / Date / Time** chips on one row (default Today)
-- **Read view** (click a task): status badge, relative deadline (e.g. "in 15 days"),
-  description, then an **Edit** form that auto-saves
-- **Tabs**: Active / Done (count on the selected tab) · **Today** / **Week** toggles beside them ·
-  a funnel button opens one row of **type** filters (Personal / ClickUp / Classroom)
-- **Section headers**: Overdue / Today / This week / Later / Done; cards don't repeat them
-  ("20h" under Overdue, "5:00 PM" under Today)
-- **Personal status** on any task or PR: In progress / Next up / On hold / Waiting on someone /
-  Blocked, or your own label. Stored only on your PC; hidden once a task is done
-- **Done tasks clean themselves up** 14 days after completion (Settings: 7d / 14d / 30d / Always)
-- Notification strip summarising urgency; **native desktop notifications** when a task
-  becomes overdue or is due within an hour
-- Animated complete, slide-out, **undo toast** (complete & delete), drag-to-reorder
-- **Delete confirmation** so nothing vanishes by accident
-- Keyboard: Enter add · Esc back · Delete removes focused · Ctrl+Z undo · Ctrl+1/2 tabs
-
-### Focus mode
-- A **Focus** button on any open task starts a session: the rest of the app **blurs out**,
-  the single task takes over, and a **live timer** counts up — one thing at a time
-- Works for your own tasks and imported ClickUp tasks; **Done** completes & exits, **Esc** leaves
-
-### ClickUp (one-way import)
-- Imports tasks **assigned to you** (open, across the whole workspace)
-- Syncs on launch, every 10 min, and via the **ClickUp button** / Settings "Sync now"
-- Imported tasks are read-only (open in ClickUp) but can be **marked done locally**,
-  and that done-state **persists across syncs**
-
-### GitHub (read-only panel)
-- Opened from the **⋮ menu** ("GitHub · 3 new")
-- **Your PRs grouped by who acts next**: Needs you / Ready to merge / Waiting on others /
-  No action needed. Each row: title · reason + repo #number · **branch → target** with your status
-- **For me**: who said what in the latest comment, with ✓ to mark it read on GitHub and **Clear all**
-- Results are **cached** (re-fetched only when stale or via ↻); click any item to open it
-
-### Security
-- ClickUp & GitHub tokens are encrypted at rest with the OS keystore
-  (Electron `safeStorage` → **DPAPI** on Windows), stored as `enc:…` — never plaintext
+Full task managers are built for planning sprints. I didn't want to *manage* tasks; I
+wanted to **glance** and know what's next. So Sticky Todo stays small: one look, and I
+know what's overdue, what's due today, and whether anyone is waiting on me.
 
 ---
 
-## Project layout
+## What you get
 
-```
-src/
-  main/
-    main.js          app lifecycle, window, tray, hotkey, notifications,
-                     IPC, ClickUp sync, GitHub fetch, corner-snap, compact resize
-    storage.js       atomic JSON read/write in userData + token encryption
-    window-state.js  remember window position & size
-  preload/
-    preload.js       safe window.todo API over IPC (contextIsolation)
-  renderer/
-    index.html       the note UI + focus, settings, and GitHub views
-    styles.css       tokens + light/dark themes, all components
-    app.js           UI state, CRUD, filters, focus mode, settings, integrations
-scripts/
-  make-icons.js      generates placeholder build/icon.png & tray.png
-build/
-  icon.png           app + installer icon (generated)
-  tray.png           tray icon (generated)
-```
+### See your day at a glance
+Tasks sort themselves into **Overdue, Today, This week and Later**. A strip at the top
+counts what's urgent, and a click on it shows only those. Cards stay short: under
+*Overdue* a card just says how late it is (`21h`), under *Today* just the time (`5:00 PM`).
 
-Data lives in the Electron **userData** folder — on Windows:
-`%APPDATA%\sticky-todo\tasks.json` — written atomically (temp file + `fsync` + rename)
-so it can't be corrupted mid-save. Window position/size is in `window-state.json`
-alongside it.
+### Add a task in two seconds
+Type a title, pick **Today**, **Tomorrow**, a date or a time, and press Enter. Every task
+gets a real deadline, and the app can remind you when one is due within the hour or overdue.
 
----
+<p align="center"><img src="docs/screenshots/quick-add.png" width="300" alt="Quick add with Today, Tomorrow, Date and Time on one row"></p>
 
-## Run (development)
+### Mark where things stand
+Give any task or pull request your own status: **In progress, Next up, On hold, Waiting
+on someone, Blocked**, or type your own. It's just for you, it stays on your PC, and it
+disappears once the task is done.
 
-```bash
-npm install
-npm run make-icons   # first run only — generates placeholder icons
-npm start
-```
+<p align="center">
+  <img src="docs/screenshots/task.png" width="300" alt="A task opened with its deadline, description and In progress status">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/status-picker.png" width="300" alt="Choosing a status from a short list or typing your own">
+</p>
 
-> Changes to the **renderer** (HTML/CSS/`app.js`) apply with **Ctrl+R**.
-> Changes to the **main process** (`main.js`, `storage.js`, `window-state.js`,
-> `preload.js`) need a full **quit + relaunch**.
+### One thing at a time
+Press **Focus** on a task and everything else blurs away while a timer counts up.
+**Done** finishes the task; **Esc** takes you back.
 
----
+<p align="center"><img src="docs/screenshots/focus.png" width="300" alt="Focus mode: one task and a running timer"></p>
 
-## Build the Windows installer
+### Your pull requests, sorted by who acts next
+Open **GitHub** from the ⋮ menu. Your PRs are grouped into **Needs you, Ready to merge,
+Waiting on others** and **No action needed**, so the ones that need you are at the top.
+Each one shows why it's there, which repo, and **which branch merges where**. Under
+**For me** you see who said what in the latest comment, and can mark it read.
 
-```bash
-npm install
-npm run make-icons
-npm run dist
-```
+<p align="center">
+  <img src="docs/screenshots/github.png" width="300" alt="Pull requests grouped into Needs you and Ready to merge, each with branch and target">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/github-for-me.png" width="300" alt="For me: latest comments with who said what">
+</p>
 
-The NSIS installer is produced in **`release/`** (e.g. `Sticky Todo Setup 1.1.0.exe`).
-Build is configured for a smaller footprint: single `en-US` locale, `asar` packaging,
-and maximum compression. Replace `build/icon.png` / `build/tray.png` with your own
-256×256 / 32×32 PNGs to rebrand.
+### Filter without clutter
+**Active** and **Done**, plus **Today** and **Week** toggles. A small funnel narrows to
+your own tasks, ClickUp or Classroom.
 
-### Google Classroom credentials
+<p align="center"><img src="docs/screenshots/filters.png" width="300" alt="Week and Classroom filters applied"></p>
 
-Classroom import uses a Google OAuth **Desktop** client. The real credentials live
-in `src/main/credentials.json`, which is git-ignored (so it never lands in the public
-repo) but is still bundled into the packaged app. To build with Classroom enabled,
-copy `src/main/credentials.example.json` to `src/main/credentials.json` and fill in
-your own `clientId` / `clientSecret`. Without it, every other feature works and
-Classroom stays disabled until you add credentials (or paste them in Settings).
+### Small when you want it
+**Compact view** strips everything but the list, at the smallest size.
+
+<p align="center"><img src="docs/screenshots/compact.png" width="270" alt="Compact view: just the list"></p>
+
+### Stays out of your way
+- Pinned on top or tucked in the **system tray**; **Ctrl+Alt+T** shows and hides it
+- Snaps to screen corners, remembers where you left it, starts with Windows if you like
+- Light, dark or follow-the-system theme
+- Light on your PC: about **130 MB** of memory
+- Finished tasks **clean themselves up** after 14 days (or 7, 30, or never)
 
 ---
 
-## Connecting ClickUp
+## Connect your tools
 
-1. In ClickUp: **Settings → Apps → API Token → Generate** (a `pk_…` token).
-2. In the app: **⚙ Settings → ClickUp**, paste the token, click **Sync now**.
-3. A ClickUp button appears in the top bar for one-click re-syncs.
+Everything below is optional. Sticky Todo works on its own.
 
-## Connecting GitHub
+| Tool | What you get | How to connect |
+|---|---|---|
+| **ClickUp** | Tasks assigned to you, refreshed every 10 minutes. Mark them done here without touching ClickUp | In ClickUp: Settings → Apps → **Generate** an API token. Paste it in **Settings → ClickUp** |
+| **Google Classroom** | Your assignments with due dates; turned-in work shows as done | **Settings → Google Classroom → Connect with Google** |
+| **GitHub** | The pull request page and your latest comments | In GitHub: Settings → Developer settings → **Personal access token (classic)** with *repo* and *notifications*. Paste it in **Settings → GitHub** |
 
-1. In GitHub: **Settings → Developer settings → Personal access tokens**.
-   Classic token scopes: **repo** + **notifications**.
-2. In the app: **⚙ Settings → GitHub**, paste the token.
-3. **GitHub** appears in the ⋮ menu; open it for your PRs and comments.
+## Your data stays yours
 
----
+- Your tasks, statuses and settings are saved **only on your PC**.
+- Tokens are **encrypted** with Windows' own protection, never stored as plain text.
+- The app only talks to the services you connect. It reads your own items, and the only
+  thing it ever changes there is marking a GitHub comment read when you press ✓.
 
-## Task model
+## Keyboard
 
-```jsonc
-{
-  "id": "uuid",
-  "title": "string",
-  "description": "string (optional)",
-  "deadline": "YYYY-MM-DD",        // required for local tasks
-  "deadlineTime": "HH:MM | null",  // optional
-  "done": false,
-  "createdAt": "ISO",
-  "completedAt": "ISO | null"
-  // imported tasks also carry: source:"clickup", clickupId, url, listName
-}
-```
-
-You can hand-edit `tasks.json` directly (quit the app first, since it rewrites the file
-on save and only reads it at launch).
+| Key | Does |
+|---|---|
+| **Ctrl+Alt+T** | Show / hide the note |
+| **Enter** | Add the task |
+| **Esc** | Go back / close |
+| **Ctrl+1 / Ctrl+2** | Active / Done |
+| **Ctrl+Z** | Undo complete or delete |
+| **Delete** | Delete the focused task |
 
 ---
 
-## Tech notes
+## For developers
 
-- `contextIsolation` on, `nodeIntegration` off, a strict CSP, and a preload bridge —
-  the renderer only talks to the main process through `window.todo`.
-- Single-instance lock; a second launch just reveals the window.
-- Pure HTML/CSS/vanilla JS renderer; no frontend framework.
-
----
+How to run it, build the installer, and how it's put together:
+**[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
 ## Author
 
-Made by **Muzamil Ali** — AI Engineer & Full-Stack Developer, CS student at
-FAST-NUCES Karachi. (There's an in-app **About · Credits** page under Settings too.)
+Made by **Muzamil Ali**, AI Engineer & Full-Stack Developer and CS student at
+FAST-NUCES Karachi.
 
 - Website: https://muzamilali.online
 - GitHub: https://github.com/M-uzamilAli
