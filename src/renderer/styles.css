@@ -23,6 +23,7 @@
   --info-bg:       #dfeaf6;
   --wait:          #7a55b0;   /* personal status: waiting on someone */
   --wait-bg:       #ebe3f6;
+  --needs-text:    #b52f2f;   /* GitHub "Needs you" text: 5.5:1 on the yellow (--overdue is 3.9:1) */
 
   --shadow:        0 8px 24px rgba(0, 0, 0, 0.28);
   --radius:        0;     /* window (sharp corners everywhere) */
@@ -54,6 +55,7 @@
   --info-bg:       #26364a;
   --wait:          #bfa3e6;
   --wait-bg:       #3a2f4a;
+  --needs-text:    var(--overdue);   /* 5.4-6.1:1 on dark surfaces */
 
   --shadow:        0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -740,7 +742,7 @@ label.set-row { cursor: pointer; }
   color: var(--text-soft); padding: 2px 6px; border-radius: var(--radius-sm);
 }
 .gh-clear-all:hover { background: var(--bg-raised); color: var(--text); }
-.gh-section-head.tone-needs   { color: var(--overdue); }
+.gh-section-head.tone-needs   { color: var(--needs-text); }
 .gh-section-head.tone-ready   { color: var(--success); }
 .gh-section-head.tone-waiting { color: var(--today); }
 
@@ -778,6 +780,8 @@ label.set-row { cursor: pointer; }
 .gh-meta-item { flex: 0 0 auto; white-space: nowrap; }
 .gh-meta-item + .gh-meta-item::before { content: "·"; margin: 0 5px; }
 .gh-meta-item.line-start::before { content: none; }
+/* Reasons that need you (changes requested, checks failing) carry the group colour; others stay grey */
+.tone-needs .gh-reason { color: var(--needs-text); font-weight: 600; }
 /* Repo #number: a very long repo name shortens with "…", the #number never does */
 .gh-place { display: inline-flex; flex: 0 1 auto; min-width: 70px; }
 .gh-place-repo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
