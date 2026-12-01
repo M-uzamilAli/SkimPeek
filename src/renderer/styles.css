@@ -787,13 +787,20 @@ label.set-row { cursor: pointer; }
 .gh-read:hover { background: var(--bg); color: var(--success); }
 
 /* Personal status badge (tap to change) + picker */
+/* Quiet by default: coloured dot + coloured text, no filled box */
 .status-badge {
-  font-size: 10px; font-weight: 600; line-height: 1.4;
-  padding: 2px 8px; border-radius: var(--radius-sm);
-  background: var(--bg-input); color: var(--text-soft);
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 500; line-height: 16px;
+  padding: 0 4px; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-soft);
   border: 1px solid transparent;
   cursor: pointer;
 }
+.status-badge:not(.st-empty)::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor; flex: 0 0 auto;
+}
+.status-badge.status-badge:not(.st-empty) { background: transparent; }
 .status-badge:hover { border-color: var(--line); }
 .status-badge.st-empty { background: transparent; border: 1px dashed var(--line); }
 .status-badge.st-empty:hover { color: var(--text); border-color: var(--text-soft); }
