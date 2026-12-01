@@ -1757,9 +1757,9 @@ function wire() {
       return;
     }
 
-    if ((e.ctrlKey || e.metaKey) && ['1', '2', '3'].includes(e.key)) {
+    if ((e.ctrlKey || e.metaKey) && ['1', '2'].includes(e.key)) {
       e.preventDefault();
-      setTab(['active', 'done', 'all'][Number(e.key) - 1]);
+      setTab(e.key === '1' ? 'active' : 'done');
     }
   });
 
