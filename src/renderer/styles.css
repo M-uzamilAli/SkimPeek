@@ -384,7 +384,8 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   transition: color var(--speed);
 }
 .task.done .task-title { text-decoration: line-through; color: var(--text-soft); }
-.task-meta { font-size: 11px; color: var(--text-soft); margin-top: 2px; }
+.task-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; }
+.task-meta { font-size: 11px; color: var(--text-soft); }
 /* Overdue: the red left stripe carries the signal; keep the text quiet gray. */
 .task-meta.overdue { color: var(--text-soft); font-weight: 400; }
 .task-meta.today { color: var(--text); font-weight: 500; }
@@ -408,7 +409,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 .note.compact .task .grip { display: none; }
 .note.compact .check { width: 28px; height: 28px; }
 .note.compact .section-head { padding: 7px 2px 3px; }
-.note.compact .task-meta { margin-top: 1px; }
+.note.compact .task-line { margin-top: 1px; }
 
 /* ============================================================
    Focus mode
@@ -802,7 +803,6 @@ label.set-row { cursor: pointer; }
 .st-waiting  { background: var(--wait-bg);     color: var(--wait); }
 .st-blocked  { background: var(--overdue-bg);  color: var(--overdue); }
 .st-custom   { background: var(--bg-input);    color: var(--text); }
-.task-status { margin-top: 4px; }
 .status-picker { position: fixed; right: auto; min-width: 190px; z-index: 80; }
 .status-item { display: flex; align-items: center; gap: 8px; }
 .status-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; }

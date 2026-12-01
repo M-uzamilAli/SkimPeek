@@ -147,6 +147,8 @@ function relativeDeadline(task) {
 }
 
 // Compact deadline for list rows: { text, cls } where cls is '', 'today' or 'overdue'.
+// Rows always sit under an Overdue / Today / ... header, so the text never repeats it:
+// an overdue row says only how late ("20h"), a today row only its time ("5:00 PM").
 function listDeadline(task) {
   const due = effectiveDeadline(task);
   if (!due) return { text: 'No deadline', cls: '' };
@@ -156,18 +158,15 @@ function listDeadline(task) {
   if (diff < 0) {
     const mins = Math.floor(-diff / 60000);
     let text;
-    if (mins < 60) text = `${Math.max(1, mins)} min overdue`;
-    else if (mins < 1440) text = `${Math.floor(mins / 60)}h overdue`;
-    else {
-      const days = Math.floor(mins / 1440);
-      text = `${days} day${days > 1 ? 's' : ''} overdue`;
-    }
+    if (mins < 60) text = `${Math.max(1, mins)}m`;
+    else if (mins < 1440) text = `${Math.floor(mins / 60)}h`;
+    else text = `${Math.floor(mins / 1440)}d`;
     return { text, cls: 'overdue' };
   }
 
   const diffDays = Math.round((startOfDay(due) - startOfDay(now)) / 86400000);
   const time = task.deadlineTime ? ' ' + to12h(task.deadlineTime) : '';
-  if (diffDays === 0) return { text: 'Today' + time, cls: 'today' };
+  if (diffDays === 0) return { text: time.trim(), cls: 'today' };
   if (diffDays === 1) return { text: 'Tomorrow' + time, cls: '' };
   if (diffDays >= 2 && diffDays <= 6) return { text: `in ${diffDays} days`, cls: '' };
   const sameYear = due.getFullYear() === now.getFullYear();
@@ -526,15 +525,15 @@ function buildTaskRow(task) {
   } else {
     const d = listDeadline(task);
     meta.className = 'task-meta' + (d.cls ? ' ' + d.cls : '');
-    meta.textContent = isImported ? (d.text + ' · ' + sourceLabel) : d.text;
+    meta.textContent = isImported ? [d.text, sourceLabel].filter(Boolean).join(' · ') : d.text;
   }
-  main.append(title, meta);
-  if (statusOf(task.id)) {
-    const st = document.createElement('div');
-    st.className = 'task-status';
-    st.append(statusBadge(task.id));
-    main.append(st);
-  }
+  // One line under the title: the date text and, if set, the status pill beside it.
+  const line = document.createElement('div');
+  line.className = 'task-line';
+  if (meta.textContent) line.append(meta);
+  if (statusOf(task.id)) line.append(statusBadge(task.id));
+  main.append(title);
+  if (line.childNodes.length) main.append(line);
 
   row.append(lead, main);
 
