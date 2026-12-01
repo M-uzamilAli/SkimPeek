@@ -1033,28 +1033,18 @@ function renderGithub() {
   const prs = githubData.prs || [];
   const notifs = githubData.notifications || [];
 
-  // My Pull Requests, grouped by repository.
-  const prSection = document.createElement('div');
-  prSection.className = 'gh-section';
-  const prHead = document.createElement('div');
-  prHead.className = 'gh-section-head';
-  prHead.textContent = 'My Pull Requests';
-  prSection.append(prHead);
-
+  // My PRs, grouped by who has to act next.
   if (!prs.length) {
-    prSection.append(ghMessage('No open PRs'));
+    githubBody.append(ghSection('My pull requests', [ghMessage('No open PRs')]));
   } else {
-    const byRepo = {};
-    for (const pr of prs) (byRepo[pr.repo] = byRepo[pr.repo] || []).push(pr);
-    Object.keys(byRepo).sort().forEach((repo) => {
-      const label = document.createElement('div');
-      label.className = 'gh-repo';
-      label.textContent = repo;
-      prSection.append(label);
-      byRepo[repo].forEach((pr) => prSection.append(buildPrRow(pr)));
-    });
+    const groups = { needs: [], ready: [], waiting: [], idle: [] };
+    for (const pr of prs) groups[prState(pr).group].push(pr);
+    for (const g of PR_GROUPS) {
+      const list = groups[g.key];
+      if (!list.length) continue;
+      githubBody.append(ghSection(`${g.title} · ${list.length}`, list.map(buildPrRow), null, g.key));
+    }
   }
-  githubBody.append(prSection);
 
   let clearAll = null;
   if (notifs.length) {
@@ -1066,7 +1056,40 @@ function renderGithub() {
   }
   const rows = notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')];
   if (githubData.clearError) rows.unshift(ghMessage(githubData.clearError));
-  githubBody.append(ghSection('For Me', rows, clearAll));
+  githubBody.append(ghSection(`For me${notifs.length ? ' · ' + notifs.length : ''}`, rows, clearAll));
+}
+
+const PR_GROUPS = [
+  { key: 'needs', title: 'Needs you' },
+  { key: 'ready', title: 'Ready to merge' },
+  { key: 'waiting', title: 'Waiting on others' },
+  { key: 'idle', title: 'Nothing pending' }
+];
+
+// Decide which group a PR belongs to and the one short reason shown for it.
+function prState(pr) {
+  const failing = pr.checks === 'FAILURE' || pr.checks === 'ERROR';
+  const running = pr.checks === 'PENDING' || pr.checks === 'EXPECTED';
+  if (pr.review === 'CHANGES_REQUESTED') return { group: 'needs', reason: 'changes requested' };
+  if (failing) return { group: 'needs', reason: 'checks failing' };
+  if (pr.review === 'APPROVED' && !pr.draft && !running) return { group: 'ready', reason: 'approved' };
+  if (pr.review === 'REVIEW_REQUIRED') return { group: 'waiting', reason: running ? 'review pending, checks running' : 'review pending' };
+  if (running) return { group: 'waiting', reason: 'checks running' };
+  return { group: 'idle', reason: pr.review === 'APPROVED' ? 'approved' : '' };
+}
+
+// "AgentoBOAT/Agento-Platform" -> "Platform"; "owner/web" -> "web".
+function shortRepo(full) {
+  const [owner = '', name = full] = String(full).split('/');
+  const parts = name.split('-');
+  if (parts.length > 1 && owner.toLowerCase().startsWith(parts[0].toLowerCase())) return parts.slice(1).join('-');
+  return name;
+}
+
+// "Agento: Approvals || let the first..." -> "Approvals: let the first..."
+function shortTitle(title) {
+  const m = /^\s*[^:|]{1,20}:\s*([^|]{1,40}?)\s*\|\|\s*(.+)$/.exec(title || '');
+  return m ? `${m[1]}: ${m[2]}` : title;
 }
 
 // Mark notification threads as read on GitHub; they then drop out of "For Me".
@@ -1080,11 +1103,11 @@ async function clearGithubNotifs(ids) {
   renderChrome();
 }
 
-function ghSection(title, rows, action) {
+function ghSection(title, rows, action, tone) {
   const wrap = document.createElement('div');
   wrap.className = 'gh-section';
   const h = document.createElement('div');
-  h.className = 'gh-section-head';
+  h.className = 'gh-section-head' + (tone ? ' tone-' + tone : '');
   const t = document.createElement('span');
   t.textContent = title;
   h.append(t);
@@ -1100,48 +1123,41 @@ function ghMessage(text) {
   return p;
 }
 
-function ghBadge(text, kind) {
-  const b = document.createElement('span');
-  b.className = 'gh-badge ' + kind;
-  b.textContent = text;
-  return b;
-}
-
+// One flat row per PR: a dot for its group, the title, and one dim line of facts.
 function buildPrRow(pr) {
+  const st = prState(pr);
   const row = document.createElement('div');
-  row.className = 'gh-item';
+  row.className = 'gh-row tone-' + st.group;
+  row.title = pr.title + (pr.head ? `\n${pr.head} → ${pr.base}` : '');
   row.addEventListener('click', () => api.openExternal(pr.url));
 
+  const dot = document.createElement('span');
+  dot.className = 'gh-dot';
+
+  const main = document.createElement('div');
+  main.className = 'gh-row-main';
   const title = document.createElement('div');
-  title.className = 'gh-title';
-  title.textContent = pr.title;
+  title.className = 'gh-row-title';
+  title.textContent = shortTitle(pr.title);
 
   const meta = document.createElement('div');
-  meta.className = 'gh-meta';
-  meta.textContent = `#${pr.number}`;
-  if (pr.head) {
-    const branch = document.createElement('span');
-    branch.className = 'gh-branch';
-    branch.textContent = `${pr.head} → ${pr.base}`;
-    branch.title = `${pr.head} → ${pr.base}`;
-    meta.append(' · ', branch);
-  }
+  meta.className = 'gh-row-meta';
+  const facts = [`${shortRepo(pr.repo)} #${pr.number}`];
+  if (st.reason) facts.push(st.reason);
+  if (pr.draft) facts.push('draft');
+  const text = document.createElement('span');
+  text.className = 'gh-row-facts';
+  text.textContent = facts.join(' · ');
+  meta.append(text, statusBadge(pr.url));
 
-  const badges = document.createElement('div');
-  badges.className = 'gh-badges';
-  badges.append(statusBadge(pr.url));
-  if (pr.draft) badges.append(ghBadge('Draft', 'neutral'));
-
-  if (pr.checks === 'SUCCESS') badges.append(ghBadge('✓ Checks', 'ok'));
-  else if (pr.checks === 'FAILURE' || pr.checks === 'ERROR') badges.append(ghBadge('✗ Checks', 'bad'));
-  else if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED') badges.append(ghBadge('• Checks', 'pending'));
-
-  if (pr.review === 'APPROVED') badges.append(ghBadge('Approved', 'ok'));
-  else if (pr.review === 'CHANGES_REQUESTED') badges.append(ghBadge('Changes requested', 'bad'));
-  else if (pr.review === 'REVIEW_REQUIRED') badges.append(ghBadge('Review pending', 'pending'));
-
-  row.append(title, meta, badges);
+  main.append(title, meta);
+  row.append(dot, main);
   return row;
+}
+
+function ghNumber(url) {
+  const m = /\/(?:pull|issues|discussions)\/(\d+)/.exec(url || '');
+  return m ? '#' + m[1] : '';
 }
 
 const GH_TYPE = { PullRequest: 'PR', Issue: 'issue', Discussion: 'discussion', Commit: 'commit', Release: 'release' };
@@ -1156,45 +1172,44 @@ function ghReason(n) {
   return n.reason;
 }
 
+// Who said what comes first; the item it belongs to sits in the dim line below.
 function buildNotifRow(n) {
   const row = document.createElement('div');
-  row.className = 'gh-item';
+  row.className = 'gh-row';
+  row.title = n.title;
   row.addEventListener('click', () => api.openExternal(n.activityUrl || n.url));
 
-  const top = document.createElement('div');
-  top.className = 'gh-item-top';
+  const main = document.createElement('div');
+  main.className = 'gh-row-main';
   const title = document.createElement('div');
-  title.className = 'gh-title';
-  title.textContent = n.title;
+  title.className = 'gh-row-title';
+  if (n.by && n.text) {
+    const who = document.createElement('span');
+    who.className = 'gh-who';
+    who.textContent = '@' + n.by + ': ';
+    title.append(who, n.text);
+  } else {
+    title.textContent = shortTitle(n.title);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'gh-row-meta';
+  const facts = [ghAgo(n.updatedAt), `${shortRepo(n.repo)} ${ghNumber(n.url)}`.trim()];
+  facts.push(n.by && n.text ? shortTitle(n.title) : ghReason(n));
+  const text = document.createElement('span');
+  text.className = 'gh-row-facts';
+  text.textContent = facts.filter(Boolean).join(' · ');
+  meta.append(text);
+  main.append(title, meta);
+
   const read = document.createElement('button');
   read.className = 'gh-read';
   read.textContent = '✓';
   read.title = 'Mark as read on GitHub';
   read.setAttribute('aria-label', 'Mark as read');
   read.addEventListener('click', (e) => { e.stopPropagation(); clearGithubNotifs([n.id]); });
-  top.append(title, read);
 
-  const meta = document.createElement('div');
-  meta.className = 'gh-meta';
-  meta.textContent = n.repo + (n.updatedAt ? ' · ' + ghAgo(n.updatedAt) : '');
-
-  const detail = document.createElement('div');
-  detail.className = 'gh-detail';
-  if (n.by && n.text) {
-    const who = document.createElement('strong');
-    who.textContent = '@' + n.by + ': ';
-    detail.append(who, n.text);
-  } else if (n.by) {
-    detail.textContent = `Latest update by @${n.by}`;
-  } else {
-    detail.textContent = 'No comment, the item itself changed (commits, review or state).';
-  }
-
-  const badges = document.createElement('div');
-  badges.className = 'gh-badges';
-  badges.append(ghBadge(ghReason(n), 'neutral'));
-
-  row.append(top, meta, detail, badges);
+  row.append(main, read);
   return row;
 }
 
