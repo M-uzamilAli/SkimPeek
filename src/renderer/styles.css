@@ -949,7 +949,8 @@ label.set-row { cursor: pointer; }
   border-color: var(--text-soft);
 }
 /* Chips lay out as an even 2-per-row grid that holds at the min width */
-.qa-chips .chip { flex: 1 1 40%; justify-content: center; position: relative; }
+.qa-chips { flex-wrap: nowrap; }
+.qa-chips .chip { flex: 1 1 0; min-width: 0; justify-content: center; position: relative; }
 .qa-chips .chip > span { pointer-events: none; }  /* clicks pass through to the input */
 /* Native date/time input covers its chip, invisible, so the picker anchors here */
 .chip-input {

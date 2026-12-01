@@ -871,6 +871,20 @@ function openAdd() {
   el('qaOpen').hidden = true;
   qaChips.hidden = false;
   el('qaTitle').focus();
+  requestAnimationFrame(revealCutCard);
+}
+
+// The add panel takes its own space below the list, so the list gets shorter.
+// If that leaves a card half-hidden at the list's bottom edge, scroll it fully into view.
+function revealCutCard() {
+  const edge = taskList.getBoundingClientRect().bottom;
+  for (const card of taskList.querySelectorAll('.task')) {
+    const r = card.getBoundingClientRect();
+    if (r.top < edge && r.bottom > edge) {
+      taskList.scrollTop += r.bottom - edge + 6;
+      return;
+    }
+  }
 }
 
 // Collapse back to the dim "+" and clear any half-set deadline.
