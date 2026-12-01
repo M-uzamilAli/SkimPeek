@@ -11,6 +11,8 @@
   --text-soft:     #6f6540;   /* small grey text: 5.2:1 on the yellow */
   --line:          #e9dc8a;
   --accent:        #caa63a;
+  --brand-skim:    #3a3320;   /* logo "skim" on the yellow */
+  --brand-peek:    #8a5a10;   /* logo "peek": dark amber, 5.6:1 on the yellow */
 
   --overdue:       #d64545;   /* red accent */
   --overdue-bg:    #fbe3e1;
@@ -45,6 +47,8 @@
   --text-soft:     #bbb49b;   /* small grey text: 6.3-7:1 on dark surfaces */
   --line:          #4a463a;
   --accent:        #e0c15c;
+  --brand-skim:    #ede8de;   /* logo "skim": cream */
+  --brand-peek:    #f2b33d;   /* logo "peek": brand amber */
 
   --overdue:       #f08a8a;
   --overdue-bg:    #4a2a2a;
@@ -119,6 +123,11 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 12px; font-weight: 600; color: var(--text-soft); letter-spacing: .3px;
 }
+.brand { display: flex; align-items: center; gap: 7px; }
+.brand-icon, .brand-word { display: block; flex: 0 0 auto; }
+.brand-word { width: auto; }
+.brand-skim { fill: var(--brand-skim); }
+.brand-peek { fill: var(--brand-peek); }
 .win-controls { display: flex; gap: 1px; flex: 0 0 auto; -webkit-app-region: no-drag; }
 .win-btn {
   position: relative;

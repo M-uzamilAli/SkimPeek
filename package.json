@@ -1,6 +1,6 @@
 {
   "name": "sticky-todo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A minimal sticky-note style desktop to-do widget built with Electron.",
   "main": "src/main/main.js",
   "author": "",
@@ -8,8 +8,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "pack": "electron-builder --dir",
-    "make-icons": "node scripts/make-icons.js"
+    "pack": "electron-builder --dir"
   },
   "devDependencies": {
     "electron": "^31.7.7",
@@ -17,7 +16,7 @@
   },
   "build": {
     "appId": "com.stickytodo.app",
-    "productName": "Sticky Todo",
+    "productName": "SkimPeek",
     "directories": {
       "output": "release"
     },
@@ -47,7 +46,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Sticky Todo"
+      "shortcutName": "SkimPeek"
     }
   }
 }

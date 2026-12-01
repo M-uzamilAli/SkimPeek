@@ -16,6 +16,9 @@ const {
   screen
 } = require('electron');
 
+// The app is now called SkimPeek, but tasks stay in the original data folder so nothing is lost.
+app.setPath('userData', path.join(app.getPath('appData'), 'sticky-todo'));
+
 const storage = require('./storage');
 const windowState = require('./window-state');
 
@@ -403,7 +406,7 @@ function classroomConnect() {
       const gerr = u.searchParams.get('error');
       if (!code && !gerr) { res.writeHead(204); res.end(); return; }
       res.writeHead(200, { 'Content-Type': 'text/html' });
-      res.end('<!doctype html><meta charset=utf-8><body style="font-family:system-ui;background:#2a2823;color:#ece7d4;text-align:center;padding-top:64px"><h2 style="color:#e0c15c">Sticky Todo</h2><p>' +
+      res.end('<!doctype html><meta charset=utf-8><body style="font-family:system-ui;background:#2a2823;color:#ece7d4;text-align:center;padding-top:64px"><h2 style="color:#e0c15c">SkimPeek</h2><p>' +
         (code ? 'Connected to Google Classroom — close this tab and return to the app.' : 'Authorization failed.') + '</p>');
       server.close();
       if (gerr || !code) return done({ ok: false, error: gerr || 'No authorization code' });
@@ -703,7 +706,7 @@ function toggleWindow() {
 function createTray() {
   const img = trayImage();
   tray = img ? new Tray(img) : new Tray(nativeImage.createEmpty());
-  tray.setToolTip('Sticky Todo');
+  tray.setToolTip('SkimPeek');
 
   const menu = Menu.buildFromTemplate([
     { label: 'Show / Hide', click: toggleWindow },

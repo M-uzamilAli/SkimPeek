@@ -1,7 +1,7 @@
 'use strict';
 
 /* ==================================================================
-   Sticky Todo — renderer
+   SkimPeek — renderer
    Talks to the main process only through window.todo (preload).
    ================================================================== */
 
