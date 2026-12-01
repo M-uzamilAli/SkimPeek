@@ -49,7 +49,7 @@ npm install
 npm run dist
 ```
 
-The NSIS installer is produced in **`release/`** (e.g. `SkimPeek Setup 1.1.0.exe`).
+The NSIS installer is produced in **`release/`** (e.g. `SkimPeek Setup 1.2.0.exe`).
 Build is configured for a smaller footprint: single `en-US` locale, `asar` packaging,
 and maximum compression. The icons in `build/` come from the SkimPeek logo pack; to
 change them, replace `build/icon.png` (at least 256×256) and `build/tray.png` (32×32).
