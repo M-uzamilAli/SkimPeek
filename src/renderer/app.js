@@ -529,7 +529,7 @@ function buildTaskRow(task) {
   const line = document.createElement('div');
   line.className = 'task-line';
   if (meta.textContent) line.append(meta);
-  if (statusOf(task.id)) line.append(statusBadge(task.id));
+  if (!task.done && statusOf(task.id)) line.append(statusBadge(task.id)); // a finished task has no working status
   main.append(title);
   if (line.childNodes.length) main.append(line);
 
@@ -605,7 +605,8 @@ function buildSummary(task) {
   dueLine.append(lbl, val);
   const chips = document.createElement('div');
   chips.className = 'fx-chips';
-  chips.append(chip, statusBadge(task.id));
+  chips.append(chip);
+  if (!task.done) chips.append(statusBadge(task.id));
   card.append(chips, h, dueLine); // badges above the title
 
   // Description. Imported tasks are read-only, so no clickable placeholder.
