@@ -195,18 +195,18 @@ body.locked .topbar { -webkit-app-region: no-drag; }
    ============================================================ */
 /* Tab row: shrunk segmented control + a compact Filter button */
 .tabrow {
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; gap: 4px;
   margin: 0 10px 8px;
   flex: 0 0 auto;
 }
 .tabs {
-  display: flex; flex: 1 1 auto; padding: 2px;
+  display: flex; flex: 1 1 auto; min-width: 0; padding: 2px;
   background: var(--bg-raised);
   border-radius: var(--radius-sm);
 }
 .tab {
-  flex: 1;
-  height: 24px;
+  flex: 1 1 auto;
+  height: 24px; padding: 0 8px; white-space: nowrap;
   display: flex; align-items: center; justify-content: center; gap: 4px;
   font-size: 12px;
   border-radius: calc(var(--radius-sm) - 2px);
@@ -221,7 +221,8 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 
 .filter-toggle {
   flex: 0 0 auto;
-  height: 28px; padding: 0 10px;
+  height: 28px; padding: 0 7px;
+  display: inline-flex; align-items: center;
   font-size: 12px;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
@@ -252,7 +253,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 /* Today / Week toggles sit in the tab row */
 .when { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
 .filter {
-  height: 28px; padding: 0 7px;
+  height: 28px; padding: 0 5px;
   font-size: 12px; white-space: nowrap; flex: 0 0 auto;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
