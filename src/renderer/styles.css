@@ -8,7 +8,7 @@
   --bg-input:      #fffbe0;
   --text:          #3a3320;
   --text-2:        #5c5436;   /* supporting text: softer than title, still readable */
-  --text-soft:     #8a7f55;
+  --text-soft:     #6f6540;   /* small grey text: 5.2:1 on the yellow */
   --line:          #e9dc8a;
   --accent:        #caa63a;
 
@@ -39,7 +39,7 @@
   --bg-input:      #3b3830;
   --text:          #ece7d4;
   --text-2:        #cfc9b6;   /* softer white for supporting text */
-  --text-soft:     #a69f86;
+  --text-soft:     #bbb49b;   /* small grey text: 6.3-7:1 on dark surfaces */
   --line:          #4a463a;
   --accent:        #e0c15c;
 
@@ -217,21 +217,21 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   flex: 1;
   height: 24px;
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   border-radius: calc(var(--radius-sm) - 2px);
   color: var(--text-soft);
   transition: background var(--speed), color var(--speed);
 }
 .tab:hover { color: var(--text); }
 .tab.is-active { background: var(--bg-input); color: var(--text); font-weight: 600; }
-.tab-count { font-size: 10px; opacity: .7; }
+.tab-count { font-size: 11px; opacity: .85; }
 .tab.is-active .tab-count { opacity: .9; }
 .tab-count:empty { display: none; }
 
 .filter-toggle {
   flex: 0 0 auto;
   height: 28px; padding: 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
   background: var(--bg-raised);
@@ -262,7 +262,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 .when { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
 .filter {
   height: 28px; padding: 0 7px;
-  font-size: 11px; white-space: nowrap; flex: 0 0 auto;
+  font-size: 12px; white-space: nowrap; flex: 0 0 auto;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
   border: 1px solid transparent;
@@ -276,14 +276,14 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 
 /* Source filter pills — single row, equal share of the full width */
 .sources {
-  display: flex; flex-wrap: nowrap; gap: 6px;
+  display: flex; flex-wrap: nowrap; gap: 4px;
   flex: 0 0 auto;
 }
 .source {
-  flex: 1 1 0; min-width: 0;
+  flex: 1 1 auto; min-width: 0;
   height: 24px; padding: 0 4px;
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 10px;
+  font-size: 11px;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
   background: var(--bg-raised);
@@ -291,7 +291,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   transition: background var(--speed), color var(--speed), border-color var(--speed);
 }
 .src-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.src-count { font-size: 9px; opacity: .6; flex: 0 0 auto; }
+.src-count { font-size: 10px; opacity: .85; flex: 0 0 auto; }
 .src-count:empty { display: none; }
 .source:hover { color: var(--text); }
 .source.is-active {
@@ -326,7 +326,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 
 /* Section header */
 .section-head {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
   color: var(--text-soft);
   padding: 10px 2px 5px;
 }
@@ -616,7 +616,7 @@ body.locked .topbar { -webkit-app-region: no-drag; }
 .settings-body:hover::-webkit-scrollbar-thumb { background: var(--line); }
 
 .set-group {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
   color: var(--text-soft);
   margin: 18px 0 8px;
 }
@@ -736,7 +736,7 @@ label.set-row { cursor: pointer; }
 .gh-section { margin-bottom: 16px; }
 .gh-section-head {
   display: flex; align-items: center; justify-content: space-between;
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
   color: var(--text-soft);
   margin: 4px 2px 8px;
 }
