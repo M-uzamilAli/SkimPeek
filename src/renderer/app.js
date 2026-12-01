@@ -382,12 +382,10 @@ function renderChrome() {
   el('syncBtn').hidden = !(settings.clickupToken || settings.classroomRefreshToken);
   el('githubBtn').hidden = !settings.githubToken;
 
-  // Unread "For Me" count badge on the GitHub button
+  // Unread "For me" count, shown as text beside GitHub in the ⋮ menu
   const ghCount = (githubData && githubData.ok && githubData.notifications)
     ? githubData.notifications.length : 0;
-  const ghBadgeEl = el('githubBadge');
-  ghBadgeEl.textContent = ghCount > 99 ? '99+' : String(ghCount);
-  ghBadgeEl.hidden = ghCount === 0;
+  el('githubBadge').textContent = ghCount ? `${ghCount > 99 ? '99+' : ghCount} new` : '';
 
   // Compact summary view
   el('note').classList.toggle('compact', compact);

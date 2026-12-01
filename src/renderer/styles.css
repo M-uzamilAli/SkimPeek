@@ -123,15 +123,6 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   color: var(--text-soft);
   transition: background var(--speed), color var(--speed);
 }
-.gh-icon, .cu-icon { display: block; }
-.win-badge {
-  position: absolute; top: -3px; right: -3px;
-  min-width: 14px; height: 14px; padding: 0 3px;
-  border-radius: 999px;
-  background: var(--overdue); color: #fff;
-  font-size: 9px; font-weight: 700; line-height: 14px; text-align: center;
-  box-shadow: 0 0 0 1.5px var(--bg);
-}
 .win-btn:hover { background: var(--bg-raised); color: var(--text); }
 #closeBtn:hover { background: var(--overdue); color: #fff; }
 /* When locked, the titlebar no longer drags the window */
