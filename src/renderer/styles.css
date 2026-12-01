@@ -24,6 +24,8 @@
   --wait:          #7a55b0;   /* personal status: waiting on someone */
   --wait-bg:       #ebe3f6;
   --needs-text:    #b52f2f;   /* GitHub "Needs you" text: 5.5:1 on the yellow (--overdue is 3.9:1) */
+  --ready-text:    #2a6e45;   /* GitHub "Ready to merge": 5.5:1 (--success is 2.5:1) */
+  --waiting-text:  #8a500a;   /* GitHub "Waiting on others": 5.9:1 (--today is 2.5:1) */
 
   --shadow:        0 8px 24px rgba(0, 0, 0, 0.28);
   --radius:        0;     /* window (sharp corners everywhere) */
@@ -56,6 +58,8 @@
   --wait:          #bfa3e6;
   --wait-bg:       #3a2f4a;
   --needs-text:    var(--overdue);   /* 5.4-6.1:1 on dark surfaces */
+  --ready-text:    var(--success);   /* 5.4-6.2:1 */
+  --waiting-text:  var(--today);     /* 7-8:1 */
 
   --shadow:        0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -743,8 +747,8 @@ label.set-row { cursor: pointer; }
 }
 .gh-clear-all:hover { background: var(--bg-raised); color: var(--text); }
 .gh-section-head.tone-needs   { color: var(--needs-text); }
-.gh-section-head.tone-ready   { color: var(--success); }
-.gh-section-head.tone-waiting { color: var(--today); }
+.gh-section-head.tone-ready   { color: var(--ready-text); }
+.gh-section-head.tone-waiting { color: var(--waiting-text); }
 
 /* Flat rows: dot, title, one dim line of facts. Hairlines between rows, no boxes. */
 .gh-row {
