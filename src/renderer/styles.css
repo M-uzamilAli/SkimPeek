@@ -612,6 +612,9 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   margin: 18px 0 8px;
 }
 .set-group:first-child { margin-top: 6px; }
+/* Danger zone: set well apart from everyday buttons, at the very bottom */
+.set-group-danger { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--overdue); }
+.set-danger { margin-bottom: 16px; }
 
 .set-row {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
