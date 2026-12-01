@@ -44,7 +44,7 @@ const DEFAULT_SETTINGS = {
   hideFromTaskbar: true,      // default: live only in the system tray (no taskbar entry)
   notifications: true,        // native desktop notifications
   defaultDeadline: 'today',   // quick-add default: 'today' | 'tomorrow'
-  defaultTab: 'active',       // tab shown on launch: 'active' | 'all'
+  defaultTab: 'active',       // unused: the app always opens on Active
   clickupToken: '',           // ClickUp personal API token (pk_…); empty = disabled
   clickupDone: {},            // clickupId -> completedAt ISO (local "done" that survives syncs)
   githubToken: '',            // GitHub Personal Access Token; empty = disabled

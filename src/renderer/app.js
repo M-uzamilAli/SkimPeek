@@ -12,7 +12,7 @@ let tasks = [];
 let settings = { theme: 'light', alwaysOnTop: false, startAtLogin: false };
 
 // --- View state (renderer-only) ---
-let currentTab = 'active';     // active | done | all
+let currentTab = 'active';     // active | done
 let currentFilter = 'all';     // all | week | urgent (urgent set via the strip)
 let currentSource = 'all';     // all | personal | clickup | classroom
 let quickWhen = 'today';       // quick-add deadline chip: today | tomorrow | custom
@@ -230,9 +230,7 @@ function formatCompleted(task) {
 /* Filtering + sorting                                                  */
 /* ------------------------------------------------------------------ */
 function passesTab(task) {
-  if (currentTab === 'active') return !task.done;
-  if (currentTab === 'done') return task.done;
-  return true; // all
+  return currentTab === 'done' ? task.done : !task.done;
 }
 
 function passesFilter(task) {
@@ -403,7 +401,6 @@ function renderChrome() {
   el('countActive').textContent =
     (currentTab === 'active' && currentFilter !== 'urgent') ? (activeCount || '') : '';
   el('countDone').textContent = currentTab === 'done' ? (doneCount || '') : '';
-  el('countAll').textContent = currentTab === 'all' ? (tasks.length || '') : '';
 
   // Filter pills reflect state ('urgent' highlights none)
   document.querySelectorAll('.filter').forEach((b) =>
@@ -916,7 +913,6 @@ function closeAbout() { showAbout = false; openSettings(); } // About is reached
 function renderSettings() {
   setSegment('setTheme', settings.theme);
   setSegment('setDefaultDeadline', settings.defaultDeadline);
-  setSegment('setDefaultTab', settings.defaultTab);
 
   el('setAlwaysOnTop').checked = !!settings.alwaysOnTop;
   el('setStartAtLogin').checked = !!settings.startAtLogin;
@@ -1437,10 +1433,10 @@ function wire() {
     el('moreMenu').hidden = true;  // compact strips chrome; close the menu
     compact = !compact;
     if (compact) {
-      // Compact shows ALL tasks; remember the current tab/filter to restore later.
+      // Compact shows open tasks; remember the current tab/filter to restore later.
       prevTab = currentTab;
       prevFilter = currentFilter;
-      currentTab = 'all';
+      currentTab = 'active';
       currentFilter = 'all';
       showSettings = false;
       showGithub = false;
@@ -1582,7 +1578,6 @@ function wire() {
   // Settings — segments
   bindSegment('setTheme', (v) => applySettingAndRender('theme', v));
   bindSegment('setDefaultDeadline', (v) => applySettingAndRender('defaultDeadline', v));
-  bindSegment('setDefaultTab', (v) => applySettingAndRender('defaultTab', v));
 
   // Settings — toggles
   el('setAlwaysOnTop').addEventListener('change', (e) => applySettingAndRender('alwaysOnTop', e.target.checked));
@@ -1715,7 +1710,7 @@ async function init() {
   if (s && !s.error) { tasks = s.tasks; settings = s.settings; }
 
   // Apply saved defaults
-  currentTab = settings.defaultTab || 'active';
+  currentTab = 'active';
   document.querySelectorAll('.tab').forEach((b) =>
     b.classList.toggle('is-active', b.dataset.tab === currentTab));
   quickWhen = settings.defaultDeadline || 'today';
