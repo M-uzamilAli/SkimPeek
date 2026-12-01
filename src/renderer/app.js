@@ -306,6 +306,7 @@ function render() {
     renderList();
   }
   renderStrip();
+  strip.hidden = showGithub; // the GitHub page is about PRs, not task deadlines
   renderChrome();
 
   // The focus overlay floats above whatever view is active.
