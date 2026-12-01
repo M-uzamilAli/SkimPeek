@@ -12,7 +12,7 @@ your assigned **ClickUp** tasks and **GitHub** PRs & comments, so the answer to
 
 Grab the latest Windows installer from the
 **[Releases page](https://github.com/M-uzamilAli/Sticky-Todo-Desktop-App/releases/latest)**
-(`Sticky Todo Setup 1.0.3.exe`). Run it, and the app lives in your system tray.
+(`Sticky Todo Setup 1.1.0.exe`). Run it, and the app lives in your system tray.
 
 ---
 
@@ -48,11 +48,11 @@ due today, which PRs are green, and whether anyone's waiting on me.
 ## Features
 
 ### The widget
-- Frameless sticky-note window, rounded corners, drag bar
+- Frameless sticky-note window with sharp corners, drag bar
 - Light / Dark / **System** themes — all colours in CSS variables
 - **Always on top** toggle (📌)
 - **Lock** (🔓) — freeze position & size so you can't nudge it
-- **Compact view** (▢) — strips the chrome to a dense, all-tasks summary at a small fixed size
+- **Compact view** — strips the chrome to a dense summary of open tasks at a small fixed size
 - **Minimize** (—) and **hide-to-tray** (✕)
 - **Tray only** mode (default **on**) — no taskbar entry; the app lives in the system tray
 - Global hotkey **Ctrl+Alt+T** to show/hide
@@ -60,19 +60,25 @@ due today, which PRs are green, and whether anyone's waiting on me.
 - Fixed aspect ratio with sensible min/max so the layout never breaks
 - Optional **start at login** (default **on**)
 - Remembers window position & size between launches
+- Draws on the CPU instead of the GPU: about **130 MB** of RAM instead of ~240 MB
 
 ### Tasks
 - Full CRUD with a mandatory **deadline** (date required, time optional)
-- Quick-add bar with **Today / Tomorrow / custom Date** chips (default Today)
+- Quick-add bar with **Today / Tomorrow / Date / Time** chips on one row (default Today)
 - **Read view** (click a task): status badge, relative deadline (e.g. "in 15 days"),
   description, then an **Edit** form that auto-saves
-- **Tabs**: Active / Done / All (with counts) · **Filters**: All / Week (with ‹ range › stepper)
-- **Section headers**: Overdue / Today / This week / Later / Done
+- **Tabs**: Active / Done (count on the selected tab) · **Today** / **Week** toggles beside them ·
+  a funnel button opens one row of **type** filters (Personal / ClickUp / Classroom)
+- **Section headers**: Overdue / Today / This week / Later / Done; cards don't repeat them
+  ("20h" under Overdue, "5:00 PM" under Today)
+- **Personal status** on any task or PR: In progress / Next up / On hold / Waiting on someone /
+  Blocked, or your own label. Stored only on your PC; hidden once a task is done
+- **Done tasks clean themselves up** 14 days after completion (Settings: 7d / 14d / 30d / Always)
 - Notification strip summarising urgency; **native desktop notifications** when a task
   becomes overdue or is due within an hour
 - Animated complete, slide-out, **undo toast** (complete & delete), drag-to-reorder
 - **Delete confirmation** so nothing vanishes by accident
-- Keyboard: Enter add · Esc back · Delete removes focused · Ctrl+Z undo · Ctrl+1/2/3 tabs
+- Keyboard: Enter add · Esc back · Delete removes focused · Ctrl+Z undo · Ctrl+1/2 tabs
 
 ### Focus mode
 - A **Focus** button on any open task starts a session: the rest of the app **blurs out**,
@@ -86,10 +92,11 @@ due today, which PRs are green, and whether anyone's waiting on me.
   and that done-state **persists across syncs**
 
 ### GitHub (read-only panel)
-- **My Pull Requests**, grouped by repo, with CI check + review-decision badges
-- **For Me** — unread @mentions, comments, and review requests
-- **Unread count badge** on the GitHub button; results are **cached** (re-fetched only
-  when stale or via ↻); click any item to open it in your browser
+- Opened from the **⋮ menu** ("GitHub · 3 new")
+- **Your PRs grouped by who acts next**: Needs you / Ready to merge / Waiting on others /
+  No action needed. Each row: title · reason + repo #number · **branch → target** with your status
+- **For me**: who said what in the latest comment, with ✓ to mark it read on GitHub and **Clear all**
+- Results are **cached** (re-fetched only when stale or via ↻); click any item to open it
 
 ### Security
 - ClickUp & GitHub tokens are encrypted at rest with the OS keystore
@@ -148,7 +155,7 @@ npm run make-icons
 npm run dist
 ```
 
-The NSIS installer is produced in **`release/`** (e.g. `Sticky Todo Setup 1.0.3.exe`).
+The NSIS installer is produced in **`release/`** (e.g. `Sticky Todo Setup 1.1.0.exe`).
 Build is configured for a smaller footprint: single `en-US` locale, `asar` packaging,
 and maximum compression. Replace `build/icon.png` / `build/tray.png` with your own
 256×256 / 32×32 PNGs to rebrand.
@@ -175,7 +182,7 @@ Classroom stays disabled until you add credentials (or paste them in Settings).
 1. In GitHub: **Settings → Developer settings → Personal access tokens**.
    Classic token scopes: **repo** + **notifications**.
 2. In the app: **⚙ Settings → GitHub**, paste the token.
-3. A GitHub button appears in the top bar; click it for your PRs and comments.
+3. **GitHub** appears in the ⋮ menu; open it for your PRs and comments.
 
 ---
 
