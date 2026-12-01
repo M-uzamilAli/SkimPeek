@@ -12,11 +12,10 @@ let tasks = [];
 let settings = { theme: 'light', alwaysOnTop: false, startAtLogin: false };
 
 // --- View state (renderer-only) ---
-let currentTab = 'active';     // active | done | all
+let currentTab = 'active';     // active | done
 let currentFilter = 'all';     // all | week | urgent (urgent set via the strip)
 let currentSource = 'all';     // all | personal | clickup | classroom
 let quickWhen = 'today';       // quick-add deadline chip: today | tomorrow | custom
-let weekOffset = 0;            // for the "Week window" filter
 let focusId = null;            // task being focused, or null
 let focusMode = 'view';        // 'view' (read) | 'edit'
 let showSettings = false;      // settings view open?
@@ -50,8 +49,6 @@ const settingsView = el('settingsView');
 const githubView = el('githubView');
 const githubBody = el('githubBody');
 const aboutView = el('aboutView');
-const weekNav = el('weekNav');
-const weekLabel = el('weekLabel');
 const quickAdd = el('quickAdd');
 const qaChips = el('qaChips');
 const stripText = el('stripText');
@@ -90,16 +87,6 @@ function startOfToday() {
   return d;
 }
 
-// Rolling window: the last 7 days, from the start of 6 days ago through end of today.
-function recentRange() {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const start = new Date();
-  start.setDate(start.getDate() - 6);
-  start.setHours(0, 0, 0, 0);
-  return { start, end };
-}
-
 // Monday-based week range, shifted by `offset` weeks.
 function weekRange(offset) {
   const now = new Date();
@@ -118,13 +105,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
 
 function shortDate(d) {
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-}
-
-// Compact range for the week stepper: "Oct 5–11" (same month) or "Oct 28–Nov 3".
-function rangeLabel(start, end) {
-  return start.getMonth() === end.getMonth()
-    ? `${MONTHS[start.getMonth()]} ${start.getDate()}–${end.getDate()}`
-    : `${shortDate(start)}–${shortDate(end)}`;
 }
 
 function fullDate(d) {
@@ -167,6 +147,8 @@ function relativeDeadline(task) {
 }
 
 // Compact deadline for list rows: { text, cls } where cls is '', 'today' or 'overdue'.
+// Rows always sit under an Overdue / Today / ... header, so the text never repeats it:
+// an overdue row says only how late ("20h"), a today row only its time ("5:00 PM").
 function listDeadline(task) {
   const due = effectiveDeadline(task);
   if (!due) return { text: 'No deadline', cls: '' };
@@ -176,18 +158,15 @@ function listDeadline(task) {
   if (diff < 0) {
     const mins = Math.floor(-diff / 60000);
     let text;
-    if (mins < 60) text = `${Math.max(1, mins)} min overdue`;
-    else if (mins < 1440) text = `${Math.floor(mins / 60)}h overdue`;
-    else {
-      const days = Math.floor(mins / 1440);
-      text = `${days} day${days > 1 ? 's' : ''} overdue`;
-    }
+    if (mins < 60) text = `${Math.max(1, mins)}m`;
+    else if (mins < 1440) text = `${Math.floor(mins / 60)}h`;
+    else text = `${Math.floor(mins / 1440)}d`;
     return { text, cls: 'overdue' };
   }
 
   const diffDays = Math.round((startOfDay(due) - startOfDay(now)) / 86400000);
   const time = task.deadlineTime ? ' ' + to12h(task.deadlineTime) : '';
-  if (diffDays === 0) return { text: 'Today' + time, cls: 'today' };
+  if (diffDays === 0) return { text: time.trim(), cls: 'today' };
   if (diffDays === 1) return { text: 'Tomorrow' + time, cls: '' };
   if (diffDays >= 2 && diffDays <= 6) return { text: `in ${diffDays} days`, cls: '' };
   const sameYear = due.getFullYear() === now.getFullYear();
@@ -250,9 +229,7 @@ function formatCompleted(task) {
 /* Filtering + sorting                                                  */
 /* ------------------------------------------------------------------ */
 function passesTab(task) {
-  if (currentTab === 'active') return !task.done;
-  if (currentTab === 'done') return task.done;
-  return true; // all
+  return currentTab === 'done' ? task.done : !task.done;
 }
 
 function passesFilter(task) {
@@ -265,11 +242,7 @@ function passesFilter(task) {
   if (currentFilter === 'today') {
     return startOfDay(due).getTime() === startOfToday().getTime();
   }
-  if (currentFilter === 'recent') {
-    const r = recentRange();
-    return due >= r.start && due <= r.end;
-  }
-  const range = weekRange(weekOffset);
+  const range = weekRange(0);
   return due >= range.start && due <= range.end;
 }
 
@@ -333,6 +306,7 @@ function render() {
     renderList();
   }
   renderStrip();
+  strip.hidden = showGithub; // the GitHub page is about PRs, not task deadlines
   renderChrome();
 
   // The focus overlay floats above whatever view is active.
@@ -409,12 +383,10 @@ function renderChrome() {
   el('syncBtn').hidden = !(settings.clickupToken || settings.classroomRefreshToken);
   el('githubBtn').hidden = !settings.githubToken;
 
-  // Unread "For Me" count badge on the GitHub button
+  // Unread "For me" count, shown as text beside GitHub in the ⋮ menu
   const ghCount = (githubData && githubData.ok && githubData.notifications)
     ? githubData.notifications.length : 0;
-  const ghBadgeEl = el('githubBadge');
-  ghBadgeEl.textContent = ghCount > 99 ? '99+' : String(ghCount);
-  ghBadgeEl.hidden = ghCount === 0;
+  el('githubBadge').textContent = ghCount ? `${ghCount > 99 ? '99+' : ghCount} new` : '';
 
   // Compact summary view
   el('note').classList.toggle('compact', compact);
@@ -427,23 +399,21 @@ function renderChrome() {
   el('countActive').textContent =
     (currentTab === 'active' && currentFilter !== 'urgent') ? (activeCount || '') : '';
   el('countDone').textContent = currentTab === 'done' ? (doneCount || '') : '';
-  el('countAll').textContent = currentTab === 'all' ? (tasks.length || '') : '';
 
   // Filter pills reflect state ('urgent' highlights none)
   document.querySelectorAll('.filter').forEach((b) =>
     b.classList.toggle('is-active', b.dataset.filter === currentFilter));
 
   // Filter toggle shows a dot when a non-default filter/source is applied.
-  const filtersActive = currentFilter !== 'all' || currentSource !== 'all';
-  el('filterToggle').classList.toggle('is-active', filtersActive);
+  el('filterToggle').classList.toggle('is-active', currentSource !== 'all');
 
-  // Source filter — shown only when imported tasks actually exist to filter
+  // Type filter — offered only when imported tasks actually exist to filter
   const hasCU = tasks.some((t) => t.source === 'clickup');
   const hasGC = tasks.some((t) => t.source === 'classroom');
-  el('sourceGroup').hidden = !(hasCU || hasGC);
+  el('filterToggle').hidden = !(hasCU || hasGC);
+  if (el('filterToggle').hidden) el('filterPanel').hidden = true;
 
-  // Per-source counts within the current tab AND timeline filter (so Week/Last 7d
-  // narrow these numbers too), independent of which source is selected.
+  // Per-source counts within the current tab AND Today/Week filter, independent of which source is selected.
   const inScope = tasks.filter((t) => passesTab(t) && passesFilter(t));
   el('scAll').textContent = inScope.length || '';
   el('scPersonal').textContent = inScope.filter((t) => !t.source).length || '';
@@ -457,17 +427,6 @@ function renderChrome() {
   }
   document.querySelectorAll('.source').forEach((b) =>
     b.classList.toggle('is-active', b.dataset.source === currentSource));
-
-  // Week range stepper. When Week is active it takes the Week chip's place: the
-  // chip hides and the stepper shows inline, so nothing wraps. Clicking any other
-  // chip (All / Last 7d) switches the filter and the Week chip comes back.
-  const weekBtn = document.querySelector('.filter[data-filter="week"]');
-  weekNav.hidden = currentFilter !== 'week';
-  if (weekBtn) weekBtn.hidden = currentFilter === 'week';
-  if (currentFilter === 'week') {
-    const r = weekRange(weekOffset);
-    weekLabel.textContent = rangeLabel(r.start, r.end);
-  }
 }
 
 function renderStrip() {
@@ -521,7 +480,6 @@ function renderList() {
 function emptyMessage() {
   if (currentFilter === 'urgent') return 'Nothing urgent right now.';
   if (currentFilter === 'today') return 'Nothing due today.';
-  if (currentFilter === 'recent') return 'Nothing due in the last 7 days.';
   if (currentFilter === 'week') return 'Nothing due this week.';
   if (currentTab === 'done') return 'No completed tasks yet.';
   if (currentTab === 'active') return 'Nothing due — add a task below.';
@@ -566,9 +524,15 @@ function buildTaskRow(task) {
   } else {
     const d = listDeadline(task);
     meta.className = 'task-meta' + (d.cls ? ' ' + d.cls : '');
-    meta.textContent = isImported ? (d.text + ' · ' + sourceLabel) : d.text;
+    meta.textContent = isImported ? [d.text, sourceLabel].filter(Boolean).join(' · ') : d.text;
   }
-  main.append(title, meta);
+  // One line under the title: the date text and, if set, the status pill beside it.
+  const line = document.createElement('div');
+  line.className = 'task-line';
+  if (meta.textContent) line.append(meta);
+  if (!task.done && statusOf(task.id)) line.append(statusBadge(task.id)); // a finished task has no working status
+  main.append(title);
+  if (line.childNodes.length) main.append(line);
 
   row.append(lead, main);
 
@@ -640,7 +604,11 @@ function buildSummary(task) {
     : 'Upcoming';
 
   dueLine.append(lbl, val);
-  card.append(chip, h, dueLine); // badge above the title
+  const chips = document.createElement('div');
+  chips.className = 'fx-chips';
+  chips.append(chip);
+  if (!task.done) chips.append(statusBadge(task.id));
+  card.append(chips, h, dueLine); // badges above the title
 
   // Description. Imported tasks are read-only, so no clickable placeholder.
   const hasDesc = task.description && task.description.trim();
@@ -903,6 +871,20 @@ function openAdd() {
   el('qaOpen').hidden = true;
   qaChips.hidden = false;
   el('qaTitle').focus();
+  requestAnimationFrame(revealCutCard);
+}
+
+// The add panel takes its own space below the list, so the list gets shorter.
+// If that leaves a card half-hidden at the list's bottom edge, scroll it fully into view.
+function revealCutCard() {
+  const edge = taskList.getBoundingClientRect().bottom;
+  for (const card of taskList.querySelectorAll('.task')) {
+    const r = card.getBoundingClientRect();
+    if (r.top < edge && r.bottom > edge) {
+      taskList.scrollTop += r.bottom - edge + 6;
+      return;
+    }
+  }
 }
 
 // Collapse back to the dim "+" and clear any half-set deadline.
@@ -944,7 +926,7 @@ function closeAbout() { showAbout = false; openSettings(); } // About is reached
 function renderSettings() {
   setSegment('setTheme', settings.theme);
   setSegment('setDefaultDeadline', settings.defaultDeadline);
-  setSegment('setDefaultTab', settings.defaultTab);
+  setSegment('setKeepDone', String(settings.keepDoneDays ?? 14));
 
   el('setAlwaysOnTop').checked = !!settings.alwaysOnTop;
   el('setStartAtLogin').checked = !!settings.startAtLogin;
@@ -1024,39 +1006,86 @@ function renderGithub() {
   const prs = githubData.prs || [];
   const notifs = githubData.notifications || [];
 
-  // My Pull Requests, grouped by repository.
-  const prSection = document.createElement('div');
-  prSection.className = 'gh-section';
-  const prHead = document.createElement('div');
-  prHead.className = 'gh-section-head';
-  prHead.textContent = 'My Pull Requests';
-  prSection.append(prHead);
-
+  // My PRs, grouped by who has to act next.
   if (!prs.length) {
-    prSection.append(ghMessage('No open PRs'));
+    githubBody.append(ghSection('My pull requests', [ghMessage('No open PRs')]));
   } else {
-    const byRepo = {};
-    for (const pr of prs) (byRepo[pr.repo] = byRepo[pr.repo] || []).push(pr);
-    Object.keys(byRepo).sort().forEach((repo) => {
-      const label = document.createElement('div');
-      label.className = 'gh-repo';
-      label.textContent = repo;
-      prSection.append(label);
-      byRepo[repo].forEach((pr) => prSection.append(buildPrRow(pr)));
-    });
+    const groups = { needs: [], ready: [], waiting: [], idle: [] };
+    for (const pr of prs) groups[prState(pr).group].push(pr);
+    for (const g of PR_GROUPS) {
+      const list = groups[g.key];
+      if (!list.length) continue;
+      githubBody.append(ghSection(`${g.title} · ${list.length}`, list.map(buildPrRow), null, g.key));
+    }
   }
-  githubBody.append(prSection);
 
-  githubBody.append(ghSection('For Me',
-    notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')]));
+  let clearAll = null;
+  if (notifs.length) {
+    clearAll = document.createElement('button');
+    clearAll.className = 'gh-clear-all';
+    clearAll.textContent = 'Clear all';
+    clearAll.title = 'Mark all of these as read on GitHub';
+    clearAll.addEventListener('click', () => clearGithubNotifs(notifs.map((n) => n.id)));
+  }
+  const rows = notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')];
+  if (githubData.clearError) rows.unshift(ghMessage(githubData.clearError));
+  githubBody.append(ghSection(`For me${notifs.length ? ' · ' + notifs.length : ''}`, rows, clearAll));
+  requestAnimationFrame(fitBranches);
 }
 
-function ghSection(title, rows) {
+const PR_GROUPS = [
+  { key: 'needs', title: 'Needs you' },
+  { key: 'ready', title: 'Ready to merge' },
+  { key: 'waiting', title: 'Waiting on others' },
+  { key: 'idle', title: 'No action needed' }
+];
+
+// Decide which group a PR belongs to and the one short reason shown for it.
+function prState(pr) {
+  const failing = pr.checks === 'FAILURE' || pr.checks === 'ERROR';
+  const running = pr.checks === 'PENDING' || pr.checks === 'EXPECTED';
+  if (pr.review === 'CHANGES_REQUESTED') return { group: 'needs', reason: 'changes requested' };
+  if (failing) return { group: 'needs', reason: 'checks failing' };
+  if (pr.review === 'APPROVED' && !pr.draft && !running) return { group: 'ready', reason: 'approved' };
+  if (pr.review === 'REVIEW_REQUIRED') return { group: 'waiting', reason: running ? 'review pending, checks running' : 'review pending' };
+  if (running) return { group: 'waiting', reason: 'checks running' };
+  return { group: 'idle', reason: pr.review === 'APPROVED' ? 'approved' : '' };
+}
+
+// "AgentoBOAT/Agento-Platform" -> "Platform"; "owner/web" -> "web".
+function shortRepo(full) {
+  const [owner = '', name = full] = String(full).split('/');
+  const parts = name.split('-');
+  if (parts.length > 1 && owner.toLowerCase().startsWith(parts[0].toLowerCase())) return parts.slice(1).join('-');
+  return name;
+}
+
+// "Agento: Approvals || let the first..." -> "Approvals: let the first..."
+function shortTitle(title) {
+  const m = /^\s*[^:|]{1,20}:\s*([^|]{1,40}?)\s*\|\|\s*(.+)$/.exec(title || '');
+  return m ? `${m[1]}: ${m[2]}` : title;
+}
+
+// Mark notification threads as read on GitHub; they then drop out of "For Me".
+async function clearGithubNotifs(ids) {
+  if (!ids.length || !githubData) return;
+  const r = await api.markGithubRead(ids);
+  const cleared = new Set(r.cleared || []);
+  githubData.notifications = (githubData.notifications || []).filter((n) => !cleared.has(n.id));
+  githubData.clearError = r.ok ? null : 'Could not clear: ' + r.error;
+  if (showGithub) renderGithub();
+  renderChrome();
+}
+
+function ghSection(title, rows, action, tone) {
   const wrap = document.createElement('div');
   wrap.className = 'gh-section';
   const h = document.createElement('div');
-  h.className = 'gh-section-head';
-  h.textContent = title;
+  h.className = 'gh-section-head' + (tone ? ' tone-' + tone : '');
+  const t = document.createElement('span');
+  t.textContent = title;
+  h.append(t);
+  if (action) h.append(action);
   wrap.append(h, ...rows);
   return wrap;
 }
@@ -1068,69 +1097,258 @@ function ghMessage(text) {
   return p;
 }
 
-function ghBadge(text, kind) {
-  const b = document.createElement('span');
-  b.className = 'gh-badge ' + kind;
-  b.textContent = text;
+// One flat row per PR: a dot for its group, the title, and one dim line of facts.
+function buildPrRow(pr) {
+  const st = prState(pr);
+  const row = document.createElement('div');
+  row.className = 'gh-row tone-' + st.group;
+  row.title = pr.title + (pr.head ? `\n${pr.head} → ${pr.base}` : '');
+  row.addEventListener('click', () => api.openExternal(pr.url));
+
+  const dot = document.createElement('span');
+  dot.className = 'gh-dot';
+
+  const main = document.createElement('div');
+  main.className = 'gh-row-main';
+  const title = document.createElement('div');
+  title.className = 'gh-row-title';
+  title.textContent = shortTitle(pr.title);
+
+  // Line 2: "reason · repo #n". Line 3: "branch → target" on the left, your status on the right.
+  // Only the branch name gives way when space is short (cut in the middle).
+  const meta = document.createElement('div');
+  meta.className = 'gh-row-meta';
+  const part = (cls, text) => {
+    const el = document.createElement('span');
+    el.className = cls;
+    el.textContent = text;
+    meta.append(el);
+    return el;
+  };
+  if (st.reason) part('gh-meta-item gh-reason', st.reason);
+  if (pr.draft) part('gh-meta-item', 'draft');
+  const place = part('gh-meta-item gh-place', '');
+  const repo = document.createElement('span');
+  repo.className = 'gh-place-repo';
+  repo.textContent = shortRepo(pr.repo);
+  const num = document.createElement('span');
+  num.className = 'gh-place-num';
+  num.textContent = `#${pr.number}`;
+  place.append(repo, num);
+  const where = document.createElement('div');
+  where.className = 'gh-row-where';
+  if (pr.head) {
+    const branch = document.createElement('span');
+    branch.className = 'gh-branch';
+    const head = document.createElement('span');
+    head.className = 'gh-branch-head';
+    head.dataset.full = pr.head;
+    head.textContent = pr.head;
+    const base = document.createElement('span');
+    base.className = 'gh-branch-base';
+    base.textContent = `→ ${pr.base}`;
+    branch.append(head, base);
+    where.append(branch);
+  }
+  where.append(statusBadge(pr.url));
+
+  main.append(title, meta, where);
+  row.append(dot, main);
+  return row;
+}
+
+// CSS can only cut text at the end, which would hide the useful tail of a branch name.
+// After drawing, shorten each branch that doesn't fit by cutting its middle: "feat/rate…header".
+function fitBranches() {
+  // A meta part that wrapped to the start of a new line drops its leading "·".
+  for (const meta of githubBody.querySelectorAll('.gh-row-meta')) {
+    let prevTop = null;
+    for (const item of meta.querySelectorAll('.gh-meta-item')) {
+      item.classList.toggle('line-start', prevTop !== null && item.offsetTop > prevTop);
+      prevTop = item.offsetTop;
+    }
+  }
+  for (const head of githubBody.querySelectorAll('.gh-branch-head')) {
+    const full = head.dataset.full;
+    head.textContent = full;
+    if (head.scrollWidth <= head.clientWidth) continue;
+    let lo = 2, hi = full.length - 1, best = '…';
+    while (lo <= hi) {
+      const keep = (lo + hi) >> 1;
+      head.textContent = full.slice(0, Math.ceil(keep / 2)) + '…' + full.slice(full.length - Math.floor(keep / 2));
+      if (head.scrollWidth <= head.clientWidth) { best = head.textContent; lo = keep + 1; } else hi = keep - 1;
+    }
+    head.textContent = best;
+  }
+}
+
+function ghNumber(url) {
+  const m = /\/(?:pull|issues|discussions)\/(\d+)/.exec(url || '');
+  return m ? '#' + m[1] : '';
+}
+
+const GH_TYPE = { PullRequest: 'PR', Issue: 'issue', Discussion: 'discussion', Commit: 'commit', Release: 'release' };
+
+function ghReason(n) {
+  const what = GH_TYPE[n.type] || 'thread';
+  if (n.reason === 'mention') return 'Mentioned you';
+  if (n.reason === 'team_mention') return 'Team mention';
+  if (n.reason === 'comment') return 'New comment';
+  if (n.reason === 'review_requested') return 'Review requested';
+  if (n.reason === 'author') return `Activity on your ${what}`;
+  return n.reason;
+}
+
+// Who said what comes first; the item it belongs to sits in the dim line below.
+function buildNotifRow(n) {
+  const row = document.createElement('div');
+  row.className = 'gh-row gh-notif';
+  row.title = (n.by && n.text ? `@${n.by}: ${n.text}
+
+` : '') + n.title;
+  row.addEventListener('click', () => api.openExternal(n.activityUrl || n.url));
+
+  const main = document.createElement('div');
+  main.className = 'gh-row-main';
+  const title = document.createElement('div');
+  title.className = 'gh-row-title';
+  if (n.by && n.text) {
+    const who = document.createElement('span');
+    who.className = 'gh-who';
+    who.textContent = '@' + n.by + ': ';
+    title.append(who, n.text);
+  } else {
+    title.textContent = shortTitle(n.title);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'gh-row-meta';
+  const facts = [ghAgo(n.updatedAt), `${shortRepo(n.repo)} ${ghNumber(n.url)}`.trim()];
+  if (!(n.by && n.text)) facts.push(ghReason(n));
+  const text = document.createElement('span');
+  text.className = 'gh-row-facts';
+  text.textContent = facts.filter(Boolean).join(' · ');
+  meta.append(text);
+  main.append(title, meta);
+
+  const read = document.createElement('button');
+  read.className = 'gh-read';
+  read.textContent = '✓';
+  read.title = 'Mark as read on GitHub';
+  read.setAttribute('aria-label', 'Mark as read');
+  read.addEventListener('click', (e) => { e.stopPropagation(); clearGithubNotifs([n.id]); });
+
+  row.append(main, read);
+  return row;
+}
+
+function ghAgo(iso) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!(mins >= 0)) return '';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Personal status badges (local only, never sent to GitHub/ClickUp)   */
+/* ------------------------------------------------------------------ */
+const STATUS_PRESETS = [
+  { kind: 'progress', label: 'In progress' },
+  { kind: 'next', label: 'Next up' },
+  { kind: 'hold', label: 'On hold' },
+  { kind: 'waiting', label: 'Waiting on someone' },
+  { kind: 'blocked', label: 'Blocked' }
+];
+let statusPicker = null;
+
+function statusOf(key) {
+  return (settings.statuses || {})[key] || null;
+}
+
+async function setStatus(key, value) {
+  const map = { ...(settings.statuses || {}) };
+  if (value) map[key] = value;
+  else delete map[key];
+  const s = await api.setSetting('statuses', map);
+  if (s && !s.error) { tasks = s.tasks; settings = s.settings; }
+  render();
+}
+
+function statusBadge(key) {
+  const st = statusOf(key);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'status-badge st-' + (st ? st.kind : 'empty');
+  b.textContent = st ? st.label : '+ Status';
+  b.title = st ? 'Change status' : 'Set a status';
+  b.addEventListener('click', (e) => { e.stopPropagation(); openStatusPicker(key, b); });
   return b;
 }
 
-function buildPrRow(pr) {
-  const row = document.createElement('div');
-  row.className = 'gh-item';
-  row.addEventListener('click', () => api.openExternal(pr.url));
-
-  const title = document.createElement('div');
-  title.className = 'gh-title';
-  title.textContent = pr.title;
-
-  const meta = document.createElement('div');
-  meta.className = 'gh-meta';
-  meta.textContent = `#${pr.number}`;
-
-  const badges = document.createElement('div');
-  badges.className = 'gh-badges';
-  if (pr.draft) badges.append(ghBadge('Draft', 'neutral'));
-
-  if (pr.checks === 'SUCCESS') badges.append(ghBadge('✓ Checks', 'ok'));
-  else if (pr.checks === 'FAILURE' || pr.checks === 'ERROR') badges.append(ghBadge('✗ Checks', 'bad'));
-  else if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED') badges.append(ghBadge('• Checks', 'pending'));
-
-  if (pr.review === 'APPROVED') badges.append(ghBadge('Approved', 'ok'));
-  else if (pr.review === 'CHANGES_REQUESTED') badges.append(ghBadge('Changes requested', 'bad'));
-  else if (pr.review === 'REVIEW_REQUIRED') badges.append(ghBadge('Review pending', 'pending'));
-
-  row.append(title, meta, badges);
-  return row;
+function closeStatusPicker() {
+  if (statusPicker) { statusPicker.remove(); statusPicker = null; }
 }
 
-const GH_REASON = {
-  mention: 'Mentioned you',
-  team_mention: 'Team mention',
-  comment: 'New comment',
-  review_requested: 'Review requested',
-  author: 'Update on your thread'
-};
+function openStatusPicker(key, anchor) {
+  closeStatusPicker();
+  const current = statusOf(key);
+  const menu = document.createElement('div');
+  menu.className = 'more-menu status-picker';
+  menu.addEventListener('click', (e) => e.stopPropagation());
 
-function buildNotifRow(n) {
-  const row = document.createElement('div');
-  row.className = 'gh-item';
-  row.addEventListener('click', () => api.openExternal(n.url));
+  const choose = (value) => { closeStatusPicker(); setStatus(key, value); };
 
-  const title = document.createElement('div');
-  title.className = 'gh-title';
-  title.textContent = n.title;
+  for (const p of STATUS_PRESETS) {
+    const item = document.createElement('button');
+    item.className = 'menu-item';
+    const left = document.createElement('span');
+    left.className = 'status-item';
+    const dot = document.createElement('span');
+    dot.className = 'status-dot st-' + p.kind;
+    left.append(dot, p.label);
+    const mark = document.createElement('span');
+    mark.className = 'menu-state';
+    mark.textContent = current && current.kind === p.kind ? '✓' : '';
+    item.append(left, mark);
+    item.addEventListener('click', () => choose({ kind: p.kind, label: p.label }));
+    menu.append(item);
+  }
 
-  const meta = document.createElement('div');
-  meta.className = 'gh-meta';
-  meta.textContent = n.repo;
+  const sep = document.createElement('div');
+  sep.className = 'menu-sep';
+  const input = document.createElement('input');
+  input.className = 'status-custom';
+  input.placeholder = 'Custom status, then Enter';
+  input.maxLength = 30;
+  if (current && current.kind === 'custom') input.value = current.label;
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const v = input.value.trim();
+      if (v) choose({ kind: 'custom', label: v });
+    }
+  });
+  menu.append(sep, input);
 
-  const badges = document.createElement('div');
-  badges.className = 'gh-badges';
-  badges.append(ghBadge(GH_REASON[n.reason] || n.reason, 'neutral'));
+  if (current) {
+    const clear = document.createElement('button');
+    clear.className = 'menu-item status-clear';
+    clear.textContent = 'Clear status';
+    clear.addEventListener('click', () => choose(null));
+    const sep2 = document.createElement('div');
+    sep2.className = 'menu-sep';
+    menu.append(sep2, clear);
+  }
 
-  row.append(title, meta, badges);
-  return row;
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8));
+  let top = r.bottom + 4;
+  if (top + menu.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - menu.offsetHeight - 4);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  statusPicker = menu;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1226,9 +1444,9 @@ function setTab(tab) {
   render();
 }
 
+// Today / Week are toggles: pressing the active one again shows everything.
 function setFilter(filter) {
-  if (filter === 'week' && currentFilter !== 'week') weekOffset = 0; // start on this week
-  currentFilter = filter;
+  currentFilter = currentFilter === filter ? 'all' : filter;
   render();
 }
 
@@ -1267,6 +1485,7 @@ function wire() {
     el('moreMenu').hidden = !el('moreMenu').hidden;
   });
   document.addEventListener('click', (e) => {
+    closeStatusPicker();
     if (!el('moreMenu').hidden && !el('moreMenu').contains(e.target) && e.target !== el('moreBtn')) {
       el('moreMenu').hidden = true;
     }
@@ -1284,10 +1503,10 @@ function wire() {
     el('moreMenu').hidden = true;  // compact strips chrome; close the menu
     compact = !compact;
     if (compact) {
-      // Compact shows ALL tasks; remember the current tab/filter to restore later.
+      // Compact shows open tasks; remember the current tab/filter to restore later.
       prevTab = currentTab;
       prevFilter = currentFilter;
-      currentTab = 'all';
+      currentTab = 'active';
       currentFilter = 'all';
       showSettings = false;
       showGithub = false;
@@ -1349,9 +1568,6 @@ function wire() {
   // Filters
   document.querySelectorAll('.filter').forEach((b) =>
     b.addEventListener('click', () => setFilter(b.dataset.filter)));
-  el('weekPrev').addEventListener('click', () => { weekOffset--; render(); });
-  el('weekNext').addEventListener('click', () => { weekOffset++; render(); });
-  el('weekLabel').addEventListener('click', () => { weekOffset = 0; render(); });
 
   // Source filter
   document.querySelectorAll('.source').forEach((b) =>
@@ -1432,7 +1648,7 @@ function wire() {
   // Settings — segments
   bindSegment('setTheme', (v) => applySettingAndRender('theme', v));
   bindSegment('setDefaultDeadline', (v) => applySettingAndRender('defaultDeadline', v));
-  bindSegment('setDefaultTab', (v) => applySettingAndRender('defaultTab', v));
+  bindSegment('setKeepDone', (v) => applySettingAndRender('keepDoneDays', Number(v)));
 
   // Settings — toggles
   el('setAlwaysOnTop').addEventListener('change', (e) => applySettingAndRender('alwaysOnTop', e.target.checked));
@@ -1500,11 +1716,15 @@ function wire() {
   el('workDone').addEventListener('click', finishWork);
   el('workExit').addEventListener('click', stopWork);
 
+  // Branch names are shortened to the row's width, so redo it when the window resizes.
+  window.addEventListener('resize', () => { if (showGithub) fitBranches(); });
+
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
     const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
 
     if (e.key === 'Escape') {
+      if (statusPicker) { closeStatusPicker(); return; }
       if (!el('moreMenu').hidden) { el('moreMenu').hidden = true; return; }
       if (addOpen) { closeAdd(); return; }
       if (!el('filterPanel').hidden) { el('filterPanel').hidden = true; return; }
@@ -1537,9 +1757,9 @@ function wire() {
       return;
     }
 
-    if ((e.ctrlKey || e.metaKey) && ['1', '2', '3'].includes(e.key)) {
+    if ((e.ctrlKey || e.metaKey) && ['1', '2'].includes(e.key)) {
       e.preventDefault();
-      setTab(['active', 'done', 'all'][Number(e.key) - 1]);
+      setTab(e.key === '1' ? 'active' : 'done');
     }
   });
 
@@ -1564,7 +1784,7 @@ async function init() {
   if (s && !s.error) { tasks = s.tasks; settings = s.settings; }
 
   // Apply saved defaults
-  currentTab = settings.defaultTab || 'active';
+  currentTab = 'active';
   document.querySelectorAll('.tab').forEach((b) =>
     b.classList.toggle('is-active', b.dataset.tab === currentTab));
   quickWhen = settings.defaultDeadline || 'today';

@@ -44,14 +44,16 @@ const DEFAULT_SETTINGS = {
   hideFromTaskbar: true,      // default: live only in the system tray (no taskbar entry)
   notifications: true,        // native desktop notifications
   defaultDeadline: 'today',   // quick-add default: 'today' | 'tomorrow'
-  defaultTab: 'active',       // tab shown on launch: 'active' | 'all'
+  defaultTab: 'active',       // unused: the app always opens on Active
   clickupToken: '',           // ClickUp personal API token (pk_…); empty = disabled
   clickupDone: {},            // clickupId -> completedAt ISO (local "done" that survives syncs)
   githubToken: '',            // GitHub Personal Access Token; empty = disabled
   classroomClientId: '',      // Google OAuth client id (desktop app)
   classroomClientSecret: '',  // Google OAuth client secret (encrypted)
   classroomRefreshToken: '',  // Google OAuth refresh token (encrypted); empty = not connected
-  classroomDone: {}           // classroom courseWork id -> completedAt ISO (local done)
+  classroomDone: {},          // classroom courseWork id -> completedAt ISO (local done)
+  statuses: {},               // task id or PR url -> { kind, label } personal status badge (local only)
+  keepDoneDays: 14            // done tasks are removed this many days after completion; 0 = keep forever
 };
 
 const DEFAULT_DATA = {
