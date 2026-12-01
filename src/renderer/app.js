@@ -16,7 +16,6 @@ let currentTab = 'active';     // active | done | all
 let currentFilter = 'all';     // all | week | urgent (urgent set via the strip)
 let currentSource = 'all';     // all | personal | clickup | classroom
 let quickWhen = 'today';       // quick-add deadline chip: today | tomorrow | custom
-let weekOffset = 0;            // for the "Week window" filter
 let focusId = null;            // task being focused, or null
 let focusMode = 'view';        // 'view' (read) | 'edit'
 let showSettings = false;      // settings view open?
@@ -50,8 +49,6 @@ const settingsView = el('settingsView');
 const githubView = el('githubView');
 const githubBody = el('githubBody');
 const aboutView = el('aboutView');
-const weekNav = el('weekNav');
-const weekLabel = el('weekLabel');
 const quickAdd = el('quickAdd');
 const qaChips = el('qaChips');
 const stripText = el('stripText');
@@ -90,16 +87,6 @@ function startOfToday() {
   return d;
 }
 
-// Rolling window: the last 7 days, from the start of 6 days ago through end of today.
-function recentRange() {
-  const end = new Date();
-  end.setHours(23, 59, 59, 999);
-  const start = new Date();
-  start.setDate(start.getDate() - 6);
-  start.setHours(0, 0, 0, 0);
-  return { start, end };
-}
-
 // Monday-based week range, shifted by `offset` weeks.
 function weekRange(offset) {
   const now = new Date();
@@ -118,13 +105,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
 
 function shortDate(d) {
   return `${MONTHS[d.getMonth()]} ${d.getDate()}`;
-}
-
-// Compact range for the week stepper: "Oct 5–11" (same month) or "Oct 28–Nov 3".
-function rangeLabel(start, end) {
-  return start.getMonth() === end.getMonth()
-    ? `${MONTHS[start.getMonth()]} ${start.getDate()}–${end.getDate()}`
-    : `${shortDate(start)}–${shortDate(end)}`;
 }
 
 function fullDate(d) {
@@ -265,11 +245,7 @@ function passesFilter(task) {
   if (currentFilter === 'today') {
     return startOfDay(due).getTime() === startOfToday().getTime();
   }
-  if (currentFilter === 'recent') {
-    const r = recentRange();
-    return due >= r.start && due <= r.end;
-  }
-  const range = weekRange(weekOffset);
+  const range = weekRange(0);
   return due >= range.start && due <= range.end;
 }
 
@@ -434,16 +410,15 @@ function renderChrome() {
     b.classList.toggle('is-active', b.dataset.filter === currentFilter));
 
   // Filter toggle shows a dot when a non-default filter/source is applied.
-  const filtersActive = currentFilter !== 'all' || currentSource !== 'all';
-  el('filterToggle').classList.toggle('is-active', filtersActive);
+  el('filterToggle').classList.toggle('is-active', currentSource !== 'all');
 
-  // Source filter — shown only when imported tasks actually exist to filter
+  // Type filter — offered only when imported tasks actually exist to filter
   const hasCU = tasks.some((t) => t.source === 'clickup');
   const hasGC = tasks.some((t) => t.source === 'classroom');
-  el('sourceGroup').hidden = !(hasCU || hasGC);
+  el('filterToggle').hidden = !(hasCU || hasGC);
+  if (el('filterToggle').hidden) el('filterPanel').hidden = true;
 
-  // Per-source counts within the current tab AND timeline filter (so Week/Last 7d
-  // narrow these numbers too), independent of which source is selected.
+  // Per-source counts within the current tab AND Today/Week filter, independent of which source is selected.
   const inScope = tasks.filter((t) => passesTab(t) && passesFilter(t));
   el('scAll').textContent = inScope.length || '';
   el('scPersonal').textContent = inScope.filter((t) => !t.source).length || '';
@@ -457,17 +432,6 @@ function renderChrome() {
   }
   document.querySelectorAll('.source').forEach((b) =>
     b.classList.toggle('is-active', b.dataset.source === currentSource));
-
-  // Week range stepper. When Week is active it takes the Week chip's place: the
-  // chip hides and the stepper shows inline, so nothing wraps. Clicking any other
-  // chip (All / Last 7d) switches the filter and the Week chip comes back.
-  const weekBtn = document.querySelector('.filter[data-filter="week"]');
-  weekNav.hidden = currentFilter !== 'week';
-  if (weekBtn) weekBtn.hidden = currentFilter === 'week';
-  if (currentFilter === 'week') {
-    const r = weekRange(weekOffset);
-    weekLabel.textContent = rangeLabel(r.start, r.end);
-  }
 }
 
 function renderStrip() {
@@ -521,7 +485,6 @@ function renderList() {
 function emptyMessage() {
   if (currentFilter === 'urgent') return 'Nothing urgent right now.';
   if (currentFilter === 'today') return 'Nothing due today.';
-  if (currentFilter === 'recent') return 'Nothing due in the last 7 days.';
   if (currentFilter === 'week') return 'Nothing due this week.';
   if (currentTab === 'done') return 'No completed tasks yet.';
   if (currentTab === 'active') return 'Nothing due — add a task below.';
@@ -1415,9 +1378,9 @@ function setTab(tab) {
   render();
 }
 
+// Today / Week are toggles: pressing the active one again shows everything.
 function setFilter(filter) {
-  if (filter === 'week' && currentFilter !== 'week') weekOffset = 0; // start on this week
-  currentFilter = filter;
+  currentFilter = currentFilter === filter ? 'all' : filter;
   render();
 }
 
@@ -1539,9 +1502,6 @@ function wire() {
   // Filters
   document.querySelectorAll('.filter').forEach((b) =>
     b.addEventListener('click', () => setFilter(b.dataset.filter)));
-  el('weekPrev').addEventListener('click', () => { weekOffset--; render(); });
-  el('weekNext').addEventListener('click', () => { weekOffset++; render(); });
-  el('weekLabel').addEventListener('click', () => { weekOffset = 0; render(); });
 
   // Source filter
   document.querySelectorAll('.source').forEach((b) =>

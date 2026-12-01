@@ -52,27 +52,16 @@
           <button class="tab" data-tab="done">Done <span class="tab-count" id="countDone"></span></button>
           <button class="tab" data-tab="all">All <span class="tab-count" id="countAll"></span></button>
         </nav>
-        <button class="filter-toggle" id="filterToggle" title="Filters" aria-label="Filters">Filter</button>
+        <div class="when" id="filters">
+          <button class="filter" data-filter="today" title="Only tasks due today (click again to clear)">Today</button>
+          <button class="filter" data-filter="week" title="Only tasks due this week (click again to clear)">Week</button>
+        </div>
+        <button class="filter-toggle" id="filterToggle" title="Filter by type" aria-label="Filter by type" hidden>Filter</button>
       </div>
 
-      <!-- 4. Filter panel (hidden until the Filter button is pressed) -->
+      <!-- 4. Filter panel: one row of type pills, hidden until Filter is pressed -->
       <div class="filter-panel" id="filterPanel" hidden>
-        <div class="filter-group">
-          <span class="filter-cap">Timeline</span>
-          <div class="filters" id="filters">
-            <button class="filter is-active" data-filter="all">All</button>
-            <button class="filter" data-filter="today">Today</button>
-            <button class="filter" data-filter="recent">Last 7d</button>
-            <button class="filter" data-filter="week">Week</button>
-            <div class="week-nav" id="weekNav" hidden>
-              <button class="week-arrow" id="weekPrev" aria-label="Previous week">‹</button>
-              <button class="week-label" id="weekLabel" title="Jump to this week"></button>
-              <button class="week-arrow" id="weekNext" aria-label="Next week">›</button>
-            </div>
-          </div>
-        </div>
-        <div class="filter-group" id="sourceGroup" hidden>
-          <span class="filter-cap">Type</span>
+        <div class="filter-group" id="sourceGroup">
           <div class="sources" id="sources">
             <button class="source is-active" data-source="all"><span class="src-label">All</span><span class="src-count" id="scAll"></span></button>
             <button class="source" data-source="personal"><span class="src-label">Personal</span><span class="src-count" id="scPersonal"></span></button>
