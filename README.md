@@ -1,10 +1,16 @@
-# Sticky Todo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/skimpeek-logo-dark.svg">
+    <img src="docs/brand/skimpeek-logo-light.svg" width="320" alt="SkimPeek">
+  </picture>
+</p>
 
-**A glance at your day, not another task manager.**
+<p align="center"><b>Skim your day. Peek at what's waiting on you.</b></p>
 
-A small sticky note that sits on your desktop and answers one question: *what do I
-need to do, and what's waiting on me?* Your own tasks, your **ClickUp** assignments,
-your **Google Classroom** work and your **GitHub** pull requests, in one little window.
+SkimPeek (formerly *Sticky Todo*) is a small sticky note that sits on your desktop and
+answers one question: *what do I need to do, and what's waiting on me?* Your own tasks,
+your **ClickUp** assignments, your **Google Classroom** work and your **GitHub** pull
+requests, in one little window.
 
 <p align="center">
   <img src="docs/screenshots/today.png" width="300" alt="Today's tasks grouped into Overdue and Today, each with its time and status">
@@ -27,8 +33,9 @@ drove my day lived elsewhere, in **ClickUp** and in **pull requests and review c
 on GitHub**. Checking them meant opening tabs and losing focus.
 
 Full task managers are built for planning sprints. I didn't want to *manage* tasks; I
-wanted to **glance** and know what's next. So Sticky Todo stays small: one look, and I
-know what's overdue, what's due today, and whether anyone is waiting on me.
+wanted to **glance** and know what's next. So SkimPeek stays small: one look, and I
+know what's overdue, what's due today, and whether anyone is waiting on me. That's the
+name: **skim** the list, **peek** at what's waiting.
 
 ---
 
@@ -96,7 +103,7 @@ your own tasks, ClickUp or Classroom.
 
 ## Connect your tools
 
-Everything below is optional. Sticky Todo works on its own.
+Everything below is optional. SkimPeek works on its own.
 
 | Tool | What you get | How to connect |
 |---|---|---|

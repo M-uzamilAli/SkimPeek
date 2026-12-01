@@ -119,6 +119,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 12px; font-weight: 600; color: var(--text-soft); letter-spacing: .3px;
 }
+.brand-icon { vertical-align: -2px; margin-right: 6px; }
 .win-controls { display: flex; gap: 1px; flex: 0 0 auto; -webkit-app-region: no-drag; }
 .win-btn {
   position: relative;

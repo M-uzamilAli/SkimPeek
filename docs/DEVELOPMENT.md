@@ -1,4 +1,4 @@
-# Developing Sticky Todo
+# Developing SkimPeek
 
 Everything technical lives here; the README is for people who use the app.
 
@@ -17,15 +17,15 @@ src/
     index.html       the note UI + focus, settings, and GitHub views
     styles.css       tokens + light/dark themes, all components
     app.js           UI state, CRUD, filters, focus mode, settings, integrations
-scripts/
-  make-icons.js      generates placeholder build/icon.png & tray.png
 build/
-  icon.png           app + installer icon (generated)
-  tray.png           tray icon (generated)
+  icon.png           app + installer icon (512 px, SkimPeek logo)
+  icon.svg           the same icon as a vector
+  tray.png           tray icon (32 px, simplified small logo)
 ```
 
 Data lives in the Electron **userData** folder — on Windows:
-`%APPDATA%\sticky-todo\tasks.json` — written atomically (temp file + `fsync` + rename)
+`%APPDATA%\sticky-todo\tasks.json` (the folder keeps its old name on purpose, so existing
+tasks survive the rename to SkimPeek) — written atomically (temp file + `fsync` + rename)
 so it can't be corrupted mid-save. Window position/size is in `window-state.json`
 alongside it.
 
@@ -34,7 +34,6 @@ alongside it.
 
 ```bash
 npm install
-npm run make-icons   # first run only — generates placeholder icons
 npm start
 ```
 
@@ -47,14 +46,13 @@ npm start
 
 ```bash
 npm install
-npm run make-icons
 npm run dist
 ```
 
-The NSIS installer is produced in **`release/`** (e.g. `Sticky Todo Setup 1.1.0.exe`).
+The NSIS installer is produced in **`release/`** (e.g. `SkimPeek Setup 1.1.0.exe`).
 Build is configured for a smaller footprint: single `en-US` locale, `asar` packaging,
-and maximum compression. Replace `build/icon.png` / `build/tray.png` with your own
-256×256 / 32×32 PNGs to rebrand.
+and maximum compression. The icons in `build/` come from the SkimPeek logo pack; to
+change them, replace `build/icon.png` (at least 256×256) and `build/tray.png` (32×32).
 
 ### Google Classroom credentials
 

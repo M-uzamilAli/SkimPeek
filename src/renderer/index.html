@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:;" />
-  <title>Sticky Todo</title>
+  <title>SkimPeek</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,15 @@
 
     <!-- 1. Top bar -->
     <header class="topbar" id="topbar">
-      <span class="brand">Sticky Todo</span>
+      <span class="brand">
+        <svg class="brand-icon" viewBox="0 0 120 120" width="14" height="14" aria-hidden="true">
+          <rect width="120" height="120" rx="28" fill="#1E1D1A"/>
+          <rect x="22" y="18" width="60" height="74" rx="10" fill="#F2B33D" stroke="#1E1D1A" stroke-width="7" transform="rotate(14 24 90)"/>
+          <rect x="22" y="18" width="60" height="74" rx="10" fill="#F1EBDD" stroke="#1E1D1A" stroke-width="7"/>
+          <rect x="32" y="32" width="38" height="10" rx="5" fill="#F2B33D"/>
+          <rect x="32" y="50" width="38" height="10" rx="5" fill="#1E1D1A"/>
+          <rect x="32" y="68" width="24" height="10" rx="5" fill="#1E1D1A"/>
+        </svg>SkimPeek</span>
       <div class="win-controls">
         <button class="win-btn" id="moreBtn" title="More" aria-label="More">⋮</button>
         <button class="win-btn" id="minBtn" title="Minimize" aria-label="Minimize">—</button>
@@ -190,7 +198,7 @@
         <h3 class="set-group">About</h3>
         <div class="set-stack">
           <button class="set-btn" id="btnAbout">About · Credits</button>
-          <p class="set-note">Sticky Todo v1.1.0 — made by Muzamil Ali</p>
+          <p class="set-note">SkimPeek v1.1.0 — made by Muzamil Ali</p>
         </div>
 
         <h3 class="set-group set-group-danger">Danger</h3>
@@ -206,17 +214,20 @@
       <button class="back-arrow" id="aboutBack" aria-label="Back to settings">‹ Back</button>
       <div class="about-body">
         <div class="about-head">
-          <svg class="about-icon" viewBox="0 0 256 256" width="56" height="56" aria-hidden="true">
-            <defs>
-              <linearGradient id="an" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f3c948"/>
-              </linearGradient>
-            </defs>
-            <path d="M50 26 H182 a26 26 0 0 1 26 26 V168 L168 208 H76 a26 26 0 0 1 -26 -26 V52 a26 26 0 0 1 26 -26 Z" fill="url(#an)"/>
-            <path d="M168 208 V182 a14 14 0 0 1 14 -14 H208 Z" fill="#e3b43a"/>
-            <path d="M84 120 l26 28 l50 -58" fill="none" stroke="#3a3320" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg class="about-icon" viewBox="0 0 120 120" width="56" height="56" aria-hidden="true">
+            <rect width="120" height="120" rx="28" fill="#1E1D1A"/>
+            <rect x="22" y="18" width="60" height="74" rx="10" fill="#9A6A1F" stroke="#1E1D1A" stroke-width="4" transform="rotate(18 24 90)"/>
+            <rect x="22" y="18" width="60" height="74" rx="10" fill="#F2B33D" stroke="#1E1D1A" stroke-width="4" transform="rotate(9 24 90)"/>
+            <rect x="22" y="18" width="60" height="74" rx="10" fill="#F1EBDD" stroke="#1E1D1A" stroke-width="4"/>
+            <rect x="30" y="29" width="13" height="13" rx="3.5" fill="#F2B33D"/>
+            <path d="M33.5 35.5 L36 38 L40 32.5" fill="none" stroke="#1E1D1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="49" y="33.5" width="25" height="4" rx="2" fill="#B2ADA3"/>
+            <rect x="31" y="49" width="11" height="11" rx="3" fill="none" stroke="#1E1D1A" stroke-width="2"/>
+            <rect x="49" y="52.5" width="25" height="4" rx="2" fill="#1E1D1A"/>
+            <rect x="31" y="68" width="11" height="11" rx="3" fill="none" stroke="#1E1D1A" stroke-width="2"/>
+            <rect x="49" y="71.5" width="17" height="4" rx="2" fill="#1E1D1A"/>
           </svg>
-          <div class="about-app">Sticky Todo</div>
+          <div class="about-app">SkimPeek</div>
           <div class="about-ver">Version 1.1.0</div>
         </div>
 
