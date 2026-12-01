@@ -200,6 +200,7 @@ const PR_QUERY = `query {
     pullRequests(first: 30, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}) {
       nodes {
         title number url isDraft
+        headRefName baseRefName
         repository { nameWithOwner }
         reviewDecision
         commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
@@ -236,6 +237,8 @@ async function fetchGitHub(token) {
     url: n.url,
     draft: n.isDraft,
     repo: n.repository ? n.repository.nameWithOwner : '',
+    head: n.headRefName || '',
+    base: n.baseRefName || '',
     review: n.reviewDecision || null,
     checks: (n.commits.nodes[0] && n.commits.nodes[0].commit.statusCheckRollup)
       ? n.commits.nodes[0].commit.statusCheckRollup.state
@@ -248,19 +251,67 @@ async function fetchGitHub(token) {
   if (notifRes.ok) {
     const raw = await notifRes.json();
     const keep = ['mention', 'comment', 'review_requested', 'author', 'team_mention'];
-    notifications = (raw || [])
-      .filter((n) => keep.includes(n.reason))
-      .map((n) => ({
+    const kept = (raw || []).filter((n) => keep.includes(n.reason)).slice(0, 20);
+    notifications = await Promise.all(kept.map(async (n) => {
+      const activity = await ghLatestActivity(token, n);
+      return {
+        id: String(n.id),
         title: n.subject ? n.subject.title : '(notification)',
         type: n.subject ? n.subject.type : '',
         reason: n.reason,
         repo: n.repository ? n.repository.full_name : '',
         url: ghHtmlUrl(n.subject && n.subject.url, n.repository && n.repository.full_name),
-        updatedAt: n.updated_at
-      }));
+        updatedAt: n.updated_at,
+        by: activity ? activity.by : '',
+        text: activity ? activity.text : '',
+        activityUrl: activity ? activity.url : null
+      };
+    }));
   }
 
   return { ok: true, login: gql.data.viewer.login, prs, notifications };
+}
+
+// Who said what last on a notification thread. When the latest item is the PR/issue
+// itself (a push, review or state change, not a comment), there is no comment to show.
+async function ghLatestActivity(token, n) {
+  const url = n.subject && n.subject.latest_comment_url;
+  if (!url || url === n.subject.url) return null;
+  try {
+    const res = await fetch(url, { headers: GH_HEADERS(token) });
+    if (!res.ok) return null;
+    const c = await res.json();
+    return { by: c.user ? c.user.login : '', text: ghSnippet(c.body), url: c.html_url || null };
+  } catch (_) {
+    return null;
+  }
+}
+
+function ghSnippet(body) {
+  const plain = String(body || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/```[\s\S]*?```/g, ' [code] ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#>*_`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return plain.length > 160 ? plain.slice(0, 157) + '…' : plain;
+}
+
+// Mark notification threads as read on GitHub. Returns which ids were cleared.
+async function markGitHubRead(ids) {
+  const token = state.settings.githubToken;
+  if (!token) return { ok: false, error: 'No GitHub token set.', cleared: [] };
+  const valid = (Array.isArray(ids) ? ids : []).map(String).filter((id) => /^\d+$/.test(id));
+  const results = await Promise.all(valid.map((id) =>
+    fetch(`${GH_API}/notifications/threads/${id}`, { method: 'PATCH', headers: GH_HEADERS(token) })
+      .then((r) => (r.ok ? id : null))
+      .catch(() => null)));
+  const cleared = results.filter(Boolean);
+  const failed = valid.length - cleared.length;
+  return failed
+    ? { ok: false, error: `${failed} of ${valid.length} failed (token may lack the notifications scope)`, cleared }
+    : { ok: true, cleared };
 }
 
 async function getGitHub() {
@@ -789,6 +840,7 @@ function registerIpc() {
 
   ipcMain.handle('sync-clickup', () => syncClickUp());
   ipcMain.handle('fetch-github', () => getGitHub());
+  ipcMain.handle('github-mark-read', (_e, ids) => markGitHubRead(ids));
   ipcMain.handle('classroom-connect', async () => {
     const r = await classroomConnect();
     if (r.ok) await syncClassroom();

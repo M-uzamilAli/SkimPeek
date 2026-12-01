@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('todo', {
 
   // GitHub
   fetchGithub: () => ipcRenderer.invoke('fetch-github'),
+  markGithubRead: (ids) => ipcRenderer.invoke('github-mark-read', ids),
 
   // Google Classroom
   classroomConnect: () => ipcRenderer.invoke('classroom-connect'),

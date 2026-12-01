@@ -569,6 +569,12 @@ function buildTaskRow(task) {
     meta.textContent = isImported ? (d.text + ' · ' + sourceLabel) : d.text;
   }
   main.append(title, meta);
+  if (statusOf(task.id)) {
+    const st = document.createElement('div');
+    st.className = 'task-status';
+    st.append(statusBadge(task.id));
+    main.append(st);
+  }
 
   row.append(lead, main);
 
@@ -640,7 +646,10 @@ function buildSummary(task) {
     : 'Upcoming';
 
   dueLine.append(lbl, val);
-  card.append(chip, h, dueLine); // badge above the title
+  const chips = document.createElement('div');
+  chips.className = 'fx-chips';
+  chips.append(chip, statusBadge(task.id));
+  card.append(chips, h, dueLine); // badges above the title
 
   // Description. Imported tasks are read-only, so no clickable placeholder.
   const hasDesc = task.description && task.description.trim();
@@ -1047,16 +1056,39 @@ function renderGithub() {
   }
   githubBody.append(prSection);
 
-  githubBody.append(ghSection('For Me',
-    notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')]));
+  let clearAll = null;
+  if (notifs.length) {
+    clearAll = document.createElement('button');
+    clearAll.className = 'gh-clear-all';
+    clearAll.textContent = 'Clear all';
+    clearAll.title = 'Mark all of these as read on GitHub';
+    clearAll.addEventListener('click', () => clearGithubNotifs(notifs.map((n) => n.id)));
+  }
+  const rows = notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')];
+  if (githubData.clearError) rows.unshift(ghMessage(githubData.clearError));
+  githubBody.append(ghSection('For Me', rows, clearAll));
 }
 
-function ghSection(title, rows) {
+// Mark notification threads as read on GitHub; they then drop out of "For Me".
+async function clearGithubNotifs(ids) {
+  if (!ids.length || !githubData) return;
+  const r = await api.markGithubRead(ids);
+  const cleared = new Set(r.cleared || []);
+  githubData.notifications = (githubData.notifications || []).filter((n) => !cleared.has(n.id));
+  githubData.clearError = r.ok ? null : 'Could not clear: ' + r.error;
+  if (showGithub) renderGithub();
+  renderChrome();
+}
+
+function ghSection(title, rows, action) {
   const wrap = document.createElement('div');
   wrap.className = 'gh-section';
   const h = document.createElement('div');
   h.className = 'gh-section-head';
-  h.textContent = title;
+  const t = document.createElement('span');
+  t.textContent = title;
+  h.append(t);
+  if (action) h.append(action);
   wrap.append(h, ...rows);
   return wrap;
 }
@@ -1087,9 +1119,17 @@ function buildPrRow(pr) {
   const meta = document.createElement('div');
   meta.className = 'gh-meta';
   meta.textContent = `#${pr.number}`;
+  if (pr.head) {
+    const branch = document.createElement('span');
+    branch.className = 'gh-branch';
+    branch.textContent = `${pr.head} → ${pr.base}`;
+    branch.title = `${pr.head} → ${pr.base}`;
+    meta.append(' · ', branch);
+  }
 
   const badges = document.createElement('div');
   badges.className = 'gh-badges';
+  badges.append(statusBadge(pr.url));
   if (pr.draft) badges.append(ghBadge('Draft', 'neutral'));
 
   if (pr.checks === 'SUCCESS') badges.append(ghBadge('✓ Checks', 'ok'));
@@ -1104,33 +1144,167 @@ function buildPrRow(pr) {
   return row;
 }
 
-const GH_REASON = {
-  mention: 'Mentioned you',
-  team_mention: 'Team mention',
-  comment: 'New comment',
-  review_requested: 'Review requested',
-  author: 'Update on your thread'
-};
+const GH_TYPE = { PullRequest: 'PR', Issue: 'issue', Discussion: 'discussion', Commit: 'commit', Release: 'release' };
+
+function ghReason(n) {
+  const what = GH_TYPE[n.type] || 'thread';
+  if (n.reason === 'mention') return 'Mentioned you';
+  if (n.reason === 'team_mention') return 'Team mention';
+  if (n.reason === 'comment') return 'New comment';
+  if (n.reason === 'review_requested') return 'Review requested';
+  if (n.reason === 'author') return `Activity on your ${what}`;
+  return n.reason;
+}
 
 function buildNotifRow(n) {
   const row = document.createElement('div');
   row.className = 'gh-item';
-  row.addEventListener('click', () => api.openExternal(n.url));
+  row.addEventListener('click', () => api.openExternal(n.activityUrl || n.url));
 
+  const top = document.createElement('div');
+  top.className = 'gh-item-top';
   const title = document.createElement('div');
   title.className = 'gh-title';
   title.textContent = n.title;
+  const read = document.createElement('button');
+  read.className = 'gh-read';
+  read.textContent = '✓';
+  read.title = 'Mark as read on GitHub';
+  read.setAttribute('aria-label', 'Mark as read');
+  read.addEventListener('click', (e) => { e.stopPropagation(); clearGithubNotifs([n.id]); });
+  top.append(title, read);
 
   const meta = document.createElement('div');
   meta.className = 'gh-meta';
-  meta.textContent = n.repo;
+  meta.textContent = n.repo + (n.updatedAt ? ' · ' + ghAgo(n.updatedAt) : '');
+
+  const detail = document.createElement('div');
+  detail.className = 'gh-detail';
+  if (n.by && n.text) {
+    const who = document.createElement('strong');
+    who.textContent = '@' + n.by + ': ';
+    detail.append(who, n.text);
+  } else if (n.by) {
+    detail.textContent = `Latest update by @${n.by}`;
+  } else {
+    detail.textContent = 'No comment, the item itself changed (commits, review or state).';
+  }
 
   const badges = document.createElement('div');
   badges.className = 'gh-badges';
-  badges.append(ghBadge(GH_REASON[n.reason] || n.reason, 'neutral'));
+  badges.append(ghBadge(ghReason(n), 'neutral'));
 
-  row.append(title, meta, badges);
+  row.append(top, meta, detail, badges);
   return row;
+}
+
+function ghAgo(iso) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (!(mins >= 0)) return '';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Personal status badges (local only, never sent to GitHub/ClickUp)   */
+/* ------------------------------------------------------------------ */
+const STATUS_PRESETS = [
+  { kind: 'progress', label: 'In progress' },
+  { kind: 'next', label: 'Next up' },
+  { kind: 'hold', label: 'On hold' },
+  { kind: 'waiting', label: 'Waiting on someone' },
+  { kind: 'blocked', label: 'Blocked' }
+];
+let statusPicker = null;
+
+function statusOf(key) {
+  return (settings.statuses || {})[key] || null;
+}
+
+async function setStatus(key, value) {
+  const map = { ...(settings.statuses || {}) };
+  if (value) map[key] = value;
+  else delete map[key];
+  const s = await api.setSetting('statuses', map);
+  if (s && !s.error) { tasks = s.tasks; settings = s.settings; }
+  render();
+}
+
+function statusBadge(key) {
+  const st = statusOf(key);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'status-badge st-' + (st ? st.kind : 'empty');
+  b.textContent = st ? st.label : '+ Status';
+  b.title = st ? 'Change status' : 'Set a status';
+  b.addEventListener('click', (e) => { e.stopPropagation(); openStatusPicker(key, b); });
+  return b;
+}
+
+function closeStatusPicker() {
+  if (statusPicker) { statusPicker.remove(); statusPicker = null; }
+}
+
+function openStatusPicker(key, anchor) {
+  closeStatusPicker();
+  const current = statusOf(key);
+  const menu = document.createElement('div');
+  menu.className = 'more-menu status-picker';
+  menu.addEventListener('click', (e) => e.stopPropagation());
+
+  const choose = (value) => { closeStatusPicker(); setStatus(key, value); };
+
+  for (const p of STATUS_PRESETS) {
+    const item = document.createElement('button');
+    item.className = 'menu-item';
+    const left = document.createElement('span');
+    left.className = 'status-item';
+    const dot = document.createElement('span');
+    dot.className = 'status-dot st-' + p.kind;
+    left.append(dot, p.label);
+    const mark = document.createElement('span');
+    mark.className = 'menu-state';
+    mark.textContent = current && current.kind === p.kind ? '✓' : '';
+    item.append(left, mark);
+    item.addEventListener('click', () => choose({ kind: p.kind, label: p.label }));
+    menu.append(item);
+  }
+
+  const sep = document.createElement('div');
+  sep.className = 'menu-sep';
+  const input = document.createElement('input');
+  input.className = 'status-custom';
+  input.placeholder = 'Custom status, then Enter';
+  input.maxLength = 30;
+  if (current && current.kind === 'custom') input.value = current.label;
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const v = input.value.trim();
+      if (v) choose({ kind: 'custom', label: v });
+    }
+  });
+  menu.append(sep, input);
+
+  if (current) {
+    const clear = document.createElement('button');
+    clear.className = 'menu-item status-clear';
+    clear.textContent = 'Clear status';
+    clear.addEventListener('click', () => choose(null));
+    const sep2 = document.createElement('div');
+    sep2.className = 'menu-sep';
+    menu.append(sep2, clear);
+  }
+
+  document.body.append(menu);
+  const r = anchor.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8));
+  let top = r.bottom + 4;
+  if (top + menu.offsetHeight > window.innerHeight - 8) top = Math.max(8, r.top - menu.offsetHeight - 4);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  statusPicker = menu;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1267,6 +1441,7 @@ function wire() {
     el('moreMenu').hidden = !el('moreMenu').hidden;
   });
   document.addEventListener('click', (e) => {
+    closeStatusPicker();
     if (!el('moreMenu').hidden && !el('moreMenu').contains(e.target) && e.target !== el('moreBtn')) {
       el('moreMenu').hidden = true;
     }
@@ -1505,6 +1680,7 @@ function wire() {
     const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
 
     if (e.key === 'Escape') {
+      if (statusPicker) { closeStatusPicker(); return; }
       if (!el('moreMenu').hidden) { el('moreMenu').hidden = true; return; }
       if (addOpen) { closeAdd(); return; }
       if (!el('filterPanel').hidden) { el('filterPanel').hidden = true; return; }

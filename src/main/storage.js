@@ -51,7 +51,8 @@ const DEFAULT_SETTINGS = {
   classroomClientId: '',      // Google OAuth client id (desktop app)
   classroomClientSecret: '',  // Google OAuth client secret (encrypted)
   classroomRefreshToken: '',  // Google OAuth refresh token (encrypted); empty = not connected
-  classroomDone: {}           // classroom courseWork id -> completedAt ISO (local done)
+  classroomDone: {},          // classroom courseWork id -> completedAt ISO (local done)
+  statuses: {}                // task id or PR url -> { kind, label } personal status badge (local only)
 };
 
 const DEFAULT_DATA = {
