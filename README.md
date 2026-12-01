@@ -19,7 +19,7 @@ requests, in one little window.
 </p>
 
 <p align="center">
-  <a href="https://github.com/M-uzamilAli/Sticky-Todo-Desktop-App/releases/latest"><b>⬇ Download for Windows</b></a>
+  <a href="https://github.com/M-uzamilAli/SkimPeek/releases/latest"><b>⬇ Download for Windows</b></a>
   &nbsp;·&nbsp; free &nbsp;·&nbsp; lives in your system tray
 </p>
 
