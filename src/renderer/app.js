@@ -1030,6 +1030,7 @@ function renderGithub() {
   const rows = notifs.length ? notifs.map(buildNotifRow) : [ghMessage('Nothing new')];
   if (githubData.clearError) rows.unshift(ghMessage(githubData.clearError));
   githubBody.append(ghSection(`For me${notifs.length ? ' · ' + notifs.length : ''}`, rows, clearAll));
+  requestAnimationFrame(fitBranches);
 }
 
 const PR_GROUPS = [
@@ -1113,37 +1114,70 @@ function buildPrRow(pr) {
   title.className = 'gh-row-title';
   title.textContent = shortTitle(pr.title);
 
-  // Line 2: what's going on (review state first, so a narrow window never cuts it) + your status.
+  // One meta line: "reason · repo #n · branch → target", then your status.
+  // Reason and repo #n never shrink; only the branch name gives way (cut in the middle).
   const meta = document.createElement('div');
   meta.className = 'gh-row-meta';
-  const facts = [];
-  if (st.reason) facts.push(st.reason);
-  if (pr.draft) facts.push('draft');
-  const text = document.createElement('span');
-  text.className = 'gh-row-facts';
-  text.textContent = facts.join(' · ');
-  meta.append(text, statusBadge(pr.url));
-
-  // Line 3: where it lives and where it merges: "app-api #42 · feat/x → main".
-  const where = document.createElement('div');
-  where.className = 'gh-row-branch';
-  const place = document.createElement('span');
-  place.className = 'gh-row-place';
-  place.textContent = `${shortRepo(pr.repo)} #${pr.number}`;
-  where.append(place);
+  const part = (cls, text) => {
+    const el = document.createElement('span');
+    el.className = cls;
+    el.textContent = text;
+    meta.append(el);
+    return el;
+  };
+  if (st.reason) part('gh-meta-item gh-reason', st.reason);
+  if (pr.draft) part('gh-meta-item', 'draft');
+  const place = part('gh-meta-item gh-place', '');
+  const repo = document.createElement('span');
+  repo.className = 'gh-place-repo';
+  repo.textContent = shortRepo(pr.repo);
+  const num = document.createElement('span');
+  num.className = 'gh-place-num';
+  num.textContent = `#${pr.number}`;
+  place.append(repo, num);
   if (pr.head) {
+    const branch = document.createElement('span');
+    branch.className = 'gh-meta-item gh-branch';
     const head = document.createElement('span');
-    head.className = 'gh-row-refs';
+    head.className = 'gh-branch-head';
+    head.dataset.full = pr.head;
     head.textContent = pr.head;
     const base = document.createElement('span');
-    base.className = 'gh-row-base';
+    base.className = 'gh-branch-base';
     base.textContent = `→ ${pr.base}`;
-    where.append(head, base);
+    branch.append(head, base);
+    meta.append(branch);
   }
+  meta.append(statusBadge(pr.url));
 
-  main.append(title, meta, where);
+  main.append(title, meta);
   row.append(dot, main);
   return row;
+}
+
+// CSS can only cut text at the end, which would hide the useful tail of a branch name.
+// After drawing, shorten each branch that doesn't fit by cutting its middle: "feat/rate…header".
+function fitBranches() {
+  // A meta part that wrapped to the start of a new line drops its leading "·".
+  for (const meta of githubBody.querySelectorAll('.gh-row-meta')) {
+    let prevTop = null;
+    for (const item of meta.querySelectorAll('.gh-meta-item')) {
+      item.classList.toggle('line-start', prevTop !== null && item.offsetTop > prevTop);
+      prevTop = item.offsetTop;
+    }
+  }
+  for (const head of githubBody.querySelectorAll('.gh-branch-head')) {
+    const full = head.dataset.full;
+    head.textContent = full;
+    if (head.scrollWidth <= head.clientWidth) continue;
+    let lo = 2, hi = full.length - 1, best = '…';
+    while (lo <= hi) {
+      const keep = (lo + hi) >> 1;
+      head.textContent = full.slice(0, Math.ceil(keep / 2)) + '…' + full.slice(full.length - Math.floor(keep / 2));
+      if (head.scrollWidth <= head.clientWidth) { best = head.textContent; lo = keep + 1; } else hi = keep - 1;
+    }
+    head.textContent = best;
+  }
 }
 
 function ghNumber(url) {
@@ -1679,6 +1713,9 @@ function wire() {
   // Focus session overlay
   el('workDone').addEventListener('click', finishWork);
   el('workExit').addEventListener('click', stopWork);
+
+  // Branch names are shortened to the row's width, so redo it when the window resizes.
+  window.addEventListener('resize', () => { if (showGithub) fitBranches(); });
 
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
