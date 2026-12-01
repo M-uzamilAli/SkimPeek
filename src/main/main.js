@@ -19,6 +19,10 @@ const {
 const storage = require('./storage');
 const windowState = require('./window-state');
 
+// Draw on the CPU: a small, mostly static note doesn't need the GPU process,
+// which was the single biggest RAM user (~110 MB).
+app.disableHardwareAcceleration();
+
 const HOTKEY = 'CommandOrControl+Alt+T';
 const TICK_MS = 60 * 1000; // recompute urgency / notifications every minute
 
