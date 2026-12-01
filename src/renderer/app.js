@@ -1114,8 +1114,8 @@ function buildPrRow(pr) {
   title.className = 'gh-row-title';
   title.textContent = shortTitle(pr.title);
 
-  // One meta line: "reason · repo #n · branch → target", then your status.
-  // Reason and repo #n never shrink; only the branch name gives way (cut in the middle).
+  // Line 2: "reason · repo #n". Line 3: "branch → target" on the left, your status on the right.
+  // Only the branch name gives way when space is short (cut in the middle).
   const meta = document.createElement('div');
   meta.className = 'gh-row-meta';
   const part = (cls, text) => {
@@ -1135,9 +1135,11 @@ function buildPrRow(pr) {
   num.className = 'gh-place-num';
   num.textContent = `#${pr.number}`;
   place.append(repo, num);
+  const where = document.createElement('div');
+  where.className = 'gh-row-where';
   if (pr.head) {
     const branch = document.createElement('span');
-    branch.className = 'gh-meta-item gh-branch';
+    branch.className = 'gh-branch';
     const head = document.createElement('span');
     head.className = 'gh-branch-head';
     head.dataset.full = pr.head;
@@ -1146,11 +1148,11 @@ function buildPrRow(pr) {
     base.className = 'gh-branch-base';
     base.textContent = `→ ${pr.base}`;
     branch.append(head, base);
-    meta.append(branch);
+    where.append(branch);
   }
-  meta.append(statusBadge(pr.url));
+  where.append(statusBadge(pr.url));
 
-  main.append(title, meta);
+  main.append(title, meta, where);
   row.append(dot, main);
   return row;
 }

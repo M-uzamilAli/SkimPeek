@@ -784,14 +784,18 @@ label.set-row { cursor: pointer; }
 .gh-place { display: inline-flex; flex: 0 1 auto; min-width: 70px; }
 .gh-place-repo { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gh-place-num { flex: 0 0 auto; margin-left: 4px; }
-/* The branch fills what's left of the line; with less than 84px left it moves to its own line */
-.gh-branch { display: inline-flex; min-width: 84px; flex: 1 1 0; overflow: hidden; }
+/* Branch line: branch -> target on the left, your status pushed to the right */
+.gh-row-where {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  margin-top: 2px; font-size: 11px; color: var(--text-soft);
+}
+.gh-branch { display: inline-flex; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.gh-row-where .status-badge { flex: 0 0 auto; margin-left: auto; padding: 0 4px; }
 .gh-branch-head, .gh-branch-base { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; }
 .gh-branch-head { min-width: 0; overflow: hidden; white-space: nowrap; }
 .gh-branch-base { flex: 0 0 auto; white-space: nowrap; margin-left: 4px; }
-.gh-row-meta .status-badge { flex: 0 0 auto; padding: 0 6px; margin-left: 6px; }
-.gh-row-meta .status-badge.st-empty { visibility: hidden; }
-.gh-row:hover .status-badge.st-empty { visibility: visible; }
+.gh-row-where .status-badge.st-empty { visibility: hidden; }
+.gh-row:hover .gh-row-where .status-badge.st-empty { visibility: visible; }
 .gh-read {
   flex: 0 0 auto; width: 22px; height: 22px;
   font-size: 12px; color: var(--text-soft); border-radius: var(--radius-sm);
