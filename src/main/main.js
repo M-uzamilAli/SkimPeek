@@ -64,6 +64,35 @@ function commit() {
   broadcast();
 }
 
+/* ------------------------------------------------------------------ */
+/* Retention: done tasks disappear keepDoneDays after completion        */
+/* ------------------------------------------------------------------ */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function doneCutoff() {
+  const days = Number(state.settings.keepDoneDays);
+  return days > 0 ? Date.now() - days * DAY_MS : null;
+}
+
+// Drop done tasks finished before the cutoff (and their status badges).
+// Imports run through this too, so ClickUp/Classroom can't bring old ones back.
+// Returns true when something was removed.
+function pruneDone() {
+  const cutoff = doneCutoff();
+  if (!cutoff) return false;
+  const removed = [];
+  state.tasks = state.tasks.filter((t) => {
+    const at = t.done ? Date.parse(t.completedAt || '') : NaN;
+    const expired = Number.isFinite(at) && at < cutoff;
+    if (expired) removed.push(t.id);
+    return !expired;
+  });
+  if (!removed.length) return false;
+  const statuses = state.settings.statuses || {};
+  for (const id of removed) delete statuses[id];
+  return true;
+}
+
 function findTask(id) {
   return state.tasks.find((t) => t.id === id);
 }
@@ -477,12 +506,13 @@ async function fetchClassroom() {
     const subByCw = {};
     try {
       const subs = (await gcGet(`/courses/${course.id}/courseWork/-/studentSubmissions?userId=me&pageSize=200`, token)).studentSubmissions || [];
-      for (const s of subs) subByCw[s.courseWorkId] = s.state;
+      for (const s of subs) subByCw[s.courseWorkId] = { state: s.state, at: s.updateTime || null };
     } catch (e) { /* no submissions access — treat all as not turned in */ }
 
     for (const cw of cws) {
       const { deadline, deadlineTime } = gcDeadline(cw);
-      const turnedIn = ['TURNED_IN', 'RETURNED'].includes(subByCw[cw.id]);
+      const sub = subByCw[cw.id];
+      const turnedIn = !!sub && ['TURNED_IN', 'RETURNED'].includes(sub.state);
       const localDone = doneMap[cw.id] || null;
       const isDone = turnedIn || !!localDone;
       out.push({
@@ -496,7 +526,8 @@ async function fetchClassroom() {
         deadline,
         deadlineTime,
         done: isDone,
-        completedAt: isDone ? (localDone || new Date().toISOString()) : null,
+        // When it was turned in (Classroom's last update), not the time of this sync.
+        completedAt: isDone ? (localDone || (sub && sub.at) || new Date().toISOString()) : null,
         createdAt: cw.creationTime || new Date().toISOString(),
         notifiedDueSoon: true,
         notifiedOverdue: true
@@ -511,6 +542,7 @@ async function syncClassroom() {
   try {
     const imported = await fetchClassroom();
     state.tasks = state.tasks.filter((t) => t.source !== 'classroom').concat(imported);
+    pruneDone();
     persist();
     broadcast();
     return { ok: true, count: imported.length };
@@ -537,6 +569,7 @@ async function syncClickUp() {
   try {
     const imported = await fetchAssignedTasks(token);
     state.tasks = state.tasks.filter((t) => t.source !== 'clickup').concat(imported);
+    pruneDone();
     persist();
     broadcast();
     lastClickUpError = null;
@@ -722,6 +755,9 @@ function applySetting(key, value) {
     mainWindow.setMovable(!value);
     mainWindow.setResizable(!value);
   }
+  if (key === 'keepDoneDays') {
+    pruneDone();
+  }
   if (key === 'hideFromTaskbar' && mainWindow) {
     mainWindow.setSkipTaskbar(!!value);
   }
@@ -895,6 +931,7 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     state = storage.readData();
+    if (pruneDone()) persist();
 
     // Keep the OS login-item setting in sync with saved preference.
     app.setLoginItemSettings({ openAtLogin: !!state.settings.startAtLogin });
@@ -912,6 +949,7 @@ if (!gotLock) {
     if (state.settings.clickupToken) syncClickUp();
     if (state.settings.classroomRefreshToken) syncClassroom();
     setInterval(() => {
+      if (pruneDone()) commit();
       if (state.settings.clickupToken) syncClickUp();
       if (state.settings.classroomRefreshToken) syncClassroom();
     }, 10 * 60 * 1000);

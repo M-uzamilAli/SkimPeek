@@ -925,6 +925,7 @@ function closeAbout() { showAbout = false; openSettings(); } // About is reached
 function renderSettings() {
   setSegment('setTheme', settings.theme);
   setSegment('setDefaultDeadline', settings.defaultDeadline);
+  setSegment('setKeepDone', String(settings.keepDoneDays ?? 14));
 
   el('setAlwaysOnTop').checked = !!settings.alwaysOnTop;
   el('setStartAtLogin').checked = !!settings.startAtLogin;
@@ -1592,6 +1593,7 @@ function wire() {
   // Settings — segments
   bindSegment('setTheme', (v) => applySettingAndRender('theme', v));
   bindSegment('setDefaultDeadline', (v) => applySettingAndRender('defaultDeadline', v));
+  bindSegment('setKeepDone', (v) => applySettingAndRender('keepDoneDays', Number(v)));
 
   // Settings — toggles
   el('setAlwaysOnTop').addEventListener('change', (e) => applySettingAndRender('alwaysOnTop', e.target.checked));

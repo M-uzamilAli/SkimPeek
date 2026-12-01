@@ -52,7 +52,8 @@ const DEFAULT_SETTINGS = {
   classroomClientSecret: '',  // Google OAuth client secret (encrypted)
   classroomRefreshToken: '',  // Google OAuth refresh token (encrypted); empty = not connected
   classroomDone: {},          // classroom courseWork id -> completedAt ISO (local done)
-  statuses: {}                // task id or PR url -> { kind, label } personal status badge (local only)
+  statuses: {},               // task id or PR url -> { kind, label } personal status badge (local only)
+  keepDoneDays: 14            // done tasks are removed this many days after completion; 0 = keep forever
 };
 
 const DEFAULT_DATA = {
