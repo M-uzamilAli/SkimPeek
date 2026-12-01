@@ -719,7 +719,7 @@ label.set-row { cursor: pointer; }
 }
 .gh-refresh:hover { background: var(--bg-raised); color: var(--text); }
 
-.gh-body { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding-bottom: 8px; }
+.gh-body { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 4px 0 16px; scroll-padding: 8px 0; }
 .gh-body::-webkit-scrollbar { width: 6px; }
 .gh-body::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-sm); }
 .gh-body:hover::-webkit-scrollbar-thumb { background: var(--line); }
@@ -762,6 +762,8 @@ label.set-row { cursor: pointer; }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .tone-idle .gh-row-title { color: var(--text-2); }
+/* For me: one line of who said what, one line of when/where — two lines per item */
+.gh-notif .gh-row-title { -webkit-line-clamp: 1; display: -webkit-box; }
 .gh-who { font-weight: 600; }
 .gh-row-meta {
   display: flex; align-items: center; gap: 6px; min-width: 0;

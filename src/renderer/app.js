@@ -1145,8 +1145,10 @@ function ghReason(n) {
 // Who said what comes first; the item it belongs to sits in the dim line below.
 function buildNotifRow(n) {
   const row = document.createElement('div');
-  row.className = 'gh-row';
-  row.title = n.title;
+  row.className = 'gh-row gh-notif';
+  row.title = (n.by && n.text ? `@${n.by}: ${n.text}
+
+` : '') + n.title;
   row.addEventListener('click', () => api.openExternal(n.activityUrl || n.url));
 
   const main = document.createElement('div');
@@ -1165,7 +1167,7 @@ function buildNotifRow(n) {
   const meta = document.createElement('div');
   meta.className = 'gh-row-meta';
   const facts = [ghAgo(n.updatedAt), `${shortRepo(n.repo)} ${ghNumber(n.url)}`.trim()];
-  facts.push(n.by && n.text ? shortTitle(n.title) : ghReason(n));
+  if (!(n.by && n.text)) facts.push(ghReason(n));
   const text = document.createElement('span');
   text.className = 'gh-row-facts';
   text.textContent = facts.filter(Boolean).join(' · ');
