@@ -119,6 +119,25 @@ function to12h(hhmm) {
   return `${hour}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+// New deadline after pushing a task back by n hours or n days.
+// Counts from the deadline, or from now if the task is already overdue,
+// so a push never lands in the past. Days keep the task's time of day.
+function pushedDeadline(task, n, unit) {
+  const now = new Date();
+  if (unit === 'hour') {
+    const due = effectiveDeadline(task);
+    const from = due && due > now ? due : now;
+    const d = new Date(from.getTime() + n * 3600000);
+    const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return { deadline: dateStr(d), deadlineTime: hhmm };
+  }
+  const day = task.deadline && task.deadline > todayStr()
+    ? new Date(task.deadline + 'T00:00:00')
+    : startOfDay(now);
+  day.setDate(day.getDate() + n);
+  return { deadline: dateStr(day), deadlineTime: task.deadlineTime || null };
+}
+
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 function startOfDay(d) {
@@ -610,6 +629,23 @@ function buildSummary(task) {
   if (!task.done) chips.append(statusBadge(task.id));
   card.append(chips, h, dueLine); // badges above the title
 
+  // Quick push: move the deadline back without opening the edit form.
+  if (!isCU && !task.done) {
+    const push = document.createElement('div');
+    push.className = 'fx-push';
+    const steps = [[1, 'hour', '+1 hour'], [1, 'day', '+1 day'], [7, 'day', '+1 week']];
+    for (const [n, unit, label] of steps) {
+      if (unit === 'hour' && !task.deadlineTime) continue; // date-only tasks have no hour to move
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = label;
+      b.addEventListener('click', () => onPushDeadline(task, n, unit));
+      push.append(b);
+    }
+    card.append(push);
+  }
+
   // Description. Imported tasks are read-only, so no clickable placeholder.
   const hasDesc = task.description && task.description.trim();
   if (hasDesc) {
@@ -814,6 +850,21 @@ async function onToggle(task, li) {
 
   lastAction = { type: 'toggle', id: task.id };
   showToast(wasDone ? 'Marked not done' : 'Completed');
+}
+
+async function onPushDeadline(task, n, unit) {
+  // Several pushes in a row undo back to where you started.
+  const keepBefore = lastAction && lastAction.type === 'deadline' && lastAction.id === task.id
+    && toast.classList.contains('show');
+  const before = keepBefore ? lastAction.before
+    : { deadline: task.deadline, deadlineTime: task.deadlineTime || null };
+  const next = pushedDeadline(task, n, unit);
+  const s = await api.updateTask(task.id, next);
+  if (!s || s.error) return;
+  lastAction = { type: 'deadline', id: task.id, before };
+  refresh(s);
+  const d = new Date(next.deadline + 'T00:00:00');
+  showToast('Pushed to ' + shortDate(d) + (next.deadlineTime ? ', ' + to12h(next.deadlineTime) : ''));
 }
 
 async function onDelete(task) {
@@ -1377,6 +1428,9 @@ async function doUndo() {
       deadline: lastAction.task.deadline,
       deadlineTime: lastAction.task.deadlineTime
     });
+    refresh(s);
+  } else if (lastAction.type === 'deadline') {
+    const s = await api.updateTask(lastAction.id, lastAction.before);
     refresh(s);
   }
   lastAction = null;

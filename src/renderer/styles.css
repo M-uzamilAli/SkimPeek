@@ -520,6 +520,10 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   font-size: 13px;
   margin-bottom: 16px;
 }
+/* Quick push row under the deadline: pulls up into the deadline's bottom gap */
+.fx-push { display: flex; gap: 6px; flex-wrap: wrap; margin: -8px 0 16px; }
+.fx-push .chip { padding: 0 10px; white-space: nowrap; }
+.fx-push .chip:hover { background: var(--bg-input); border-color: var(--text-soft); }
 .fx-deadline-label { color: var(--text-soft); flex: 0 0 auto; }
 .fx-deadline-val { color: var(--text); flex: 1 1 auto; min-width: 0; word-break: break-word; }
 .fx-deadline-val.overdue { color: var(--overdue); font-weight: 600; }
