@@ -520,6 +520,10 @@ body.locked .topbar { -webkit-app-region: no-drag; }
   font-size: 13px;
   margin-bottom: 16px;
 }
+/* Quick push row under the deadline: pulls up into the deadline's bottom gap */
+.fx-push { display: flex; gap: 6px; flex-wrap: wrap; margin: -8px 0 16px; }
+.fx-push .chip { padding: 0 10px; white-space: nowrap; }
+.fx-push .chip:hover { background: var(--bg-input); border-color: var(--text-soft); }
 .fx-deadline-label { color: var(--text-soft); flex: 0 0 auto; }
 .fx-deadline-val { color: var(--text); flex: 1 1 auto; min-width: 0; word-break: break-word; }
 .fx-deadline-val.overdue { color: var(--overdue); font-weight: 600; }
@@ -743,31 +747,30 @@ label.set-row { cursor: pointer; }
 .gh-body::-webkit-scrollbar-thumb { background: transparent; border-radius: var(--radius-sm); }
 .gh-body:hover::-webkit-scrollbar-thumb { background: var(--line); }
 
-.gh-section { margin-bottom: 16px; }
+.gh-section { margin-bottom: 4px; }
 .gh-section-head {
   display: flex; align-items: center; justify-content: space-between;
   font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
   color: var(--text-soft);
-  margin: 4px 2px 8px;
+  padding: 10px 2px 5px;   /* same as the task list's section headings */
 }
+.gh-section:first-child .gh-section-head { padding-top: 2px; }
 .gh-clear-all {
   font-size: 10px; font-weight: 600; letter-spacing: 0; text-transform: none;
   color: var(--text-soft); padding: 2px 6px; border-radius: var(--radius-sm);
 }
 .gh-clear-all:hover { background: var(--bg-raised); color: var(--text); }
-.gh-section-head.tone-needs   { color: var(--needs-text); }
-.gh-section-head.tone-ready   { color: var(--ready-text); }
-.gh-section-head.tone-waiting { color: var(--waiting-text); }
-
-/* Flat rows: dot, title, one dim line of facts. Hairlines between rows, no boxes. */
+/* Cards, matching the task list: raised box per item, gap between, no hairlines. */
 .gh-row {
   display: flex; align-items: flex-start; gap: 8px;
-  padding: 8px 4px;
+  padding: 8px 8px 8px 10px;
+  margin-bottom: 6px;
+  background: var(--bg-raised);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background var(--speed);
 }
-.gh-row + .gh-row { border-top: 1px solid var(--line); }
-.gh-row:hover { background: var(--bg-raised); }
+.gh-row:hover { background: var(--bg-input); }
 .gh-dot {
   flex: 0 0 auto; width: 7px; height: 7px; margin-top: 6px;
   border-radius: 50%; background: var(--text-soft);
@@ -813,7 +816,7 @@ label.set-row { cursor: pointer; }
   flex: 0 0 auto; width: 22px; height: 22px;
   font-size: 12px; color: var(--text-soft); border-radius: var(--radius-sm);
 }
-.gh-read:hover { background: var(--bg); color: var(--success); }
+.gh-read:hover { background: var(--bg-raised); color: var(--success); }
 
 /* Personal status badge (tap to change) + picker */
 /* Quiet by default: coloured dot + coloured text, no filled box */
@@ -977,10 +980,17 @@ label.set-row { cursor: pointer; }
   background: var(--bg-raised); color: var(--text);
   border-color: var(--text-soft);
 }
-/* Chips lay out as an even 2-per-row grid that holds at the min width */
-.qa-chips { flex-wrap: nowrap; }
-.qa-chips .chip { flex: 1 1 0; min-width: 0; justify-content: center; position: relative; }
-.qa-chips .chip > span { pointer-events: none; }  /* clicks pass through to the input */
+/* Chips: one even row of four; a chip's label never wraps inside it.
+   Too narrow for four (e.g. "Tomorrow" + "4:23 AM") -> an even 2x2 grid. */
+.qa-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.qa-chips .chip { min-width: 0; padding: 0 6px; justify-content: center; position: relative; }
+.qa-chips .chip > span {
+  pointer-events: none;  /* clicks pass through to the input */
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 300px) {
+  .qa-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* Native date/time input covers its chip, invisible, so the picker anchors here */
 .chip-input {
   position: absolute; inset: 0;

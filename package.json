@@ -1,6 +1,6 @@
 {
   "name": "sticky-todo",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "A minimal sticky-note style desktop to-do widget built with Electron.",
   "main": "src/main/main.js",
   "author": "",
